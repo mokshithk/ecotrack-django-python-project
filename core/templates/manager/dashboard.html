@@ -6,722 +6,357 @@
 
 {% block extra_head %}
 <style>
-    /* ── Stat cards grid ────────────────────────────────────────── */
-    .mgr-stat-grid {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 1rem;
-        margin-bottom: 1.5rem;
-    }
+  .mgr-cat-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.85rem;
+    margin-bottom: 1.5rem;
+  }
 
-    /* ── Category breakdown grid ────────────────────────────────── */
+  .mgr-cat-card {
+    background: var(--surface-1);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    padding: 1rem 1.1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    transition: border-color 0.18s ease, transform 0.18s var(--ease-out);
+  }
+
+  .mgr-cat-card:hover {
+    border-color: var(--border-default);
+    transform: translateY(-2px);
+  }
+
+  .cat-icon-box {
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-sm);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--border-subtle);
+  }
+
+  .cat-elec { background: rgba(52, 211, 153, 0.10); border-color: rgba(52, 211, 153, 0.24); color: var(--cat-electricity); }
+  .cat-water { background: rgba(56, 189, 248, 0.10); border-color: rgba(56, 189, 248, 0.24); color: var(--cat-water); }
+  .cat-petrol { background: rgba(245, 158, 11, 0.10); border-color: rgba(245, 158, 11, 0.24); color: var(--cat-petrol); }
+  .cat-diesel { background: rgba(251, 113, 133, 0.10); border-color: rgba(251, 113, 133, 0.24); color: var(--cat-diesel); }
+  .cat-travel { background: rgba(167, 139, 250, 0.10); border-color: rgba(167, 139, 250, 0.24); color: var(--cat-travel); }
+
+  .cat-name {
+    font-size: 0.74rem;
+    font-weight: 500;
+    color: var(--text-muted);
+  }
+
+  .cat-amt {
+    font-family: var(--font-mono);
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .cat-amt span {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    font-weight: 400;
+  }
+
+  .cat-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.2rem 0.58rem;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 600;
+    border: 1px solid transparent;
+  }
+
+  .del-summary-box {
+    background: var(--surface-2);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 1rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem 1rem;
+  }
+
+  @media (max-width: 1024px) {
     .mgr-cat-grid {
-        display: grid;
-        grid-template-columns: repeat(5, 1fr);
-        gap: 0.75rem;
-        margin-bottom: 1.5rem;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
+  }
 
-    /* ── Category pill card ─────────────────────────────────────── */
-    .cat-card {
-        background: var(--surface-2);
-        border: 1px solid var(--border);
-        border-radius: var(--radius);
-        padding: 0.9rem 1rem;
-        display: flex;
-        flex-direction: column;
-        gap: 0.5rem;
-        transition: border-color 0.2s, transform 0.2s;
+  @media (max-width: 640px) {
+    .mgr-cat-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-
-        .cat-card:hover {
-            border-color: rgba(57,255,20,0.2);
-            transform: translateY(-2px);
-        }
-
-    .cat-icon {
-        width: 32px;
-        height: 32px;
-        border-radius: 7px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 1rem;
-        flex-shrink: 0;
-    }
-
-    .cat-icon-electricity {
-        background: rgba(255,200,50,0.12);
-    }
-
-    .cat-icon-water {
-        background: rgba(50,150,255,0.12);
-    }
-
-    .cat-icon-petrol {
-        background: rgba(255,100,50,0.12);
-    }
-
-    .cat-icon-diesel {
-        background: rgba(200,80,255,0.12);
-    }
-
-    .cat-icon-travel {
-        background: rgba(57,255,20,0.10);
-    }
-
-    .cat-label {
-        font-family: var(--font-mono);
-        font-size: 0.6rem;
-        letter-spacing: 0.1em;
-        text-transform: uppercase;
-        color: var(--text-3);
-    }
-
-    .cat-value {
-        font-family: var(--font-mono);
-        font-size: 1rem;
-        font-weight: 700;
-        color: var(--text);
-        line-height: 1;
-    }
-
-    .cat-unit {
-        font-size: 0.6rem;
-        color: var(--text-3);
-        font-weight: 400;
-    }
-
-    /* ── Activity table ─────────────────────────────────────────── */
-    .act-table {
-        width: 100%;
-        border-collapse: collapse;
-        font-size: 0.82rem;
-        table-layout: fixed;
-    }
-
-    .act-th {
-        padding: 0.6rem 1rem;
-        font-family: var(--font-mono);
-        font-size: 0.6rem;
-        font-weight: 600;
-        letter-spacing: 0.1em;
-        text-transform: uppercase;
-        color: var(--text-3);
-        background: var(--surface-2);
-        text-align: left;
-        border-bottom: 1px solid var(--border);
-    }
-
-        .act-th:first-child {
-            padding-left: 1.4rem;
-            width: 18%;
-        }
-
-        .act-th:nth-child(2) {
-            width: 18%;
-        }
-
-        .act-th:nth-child(3) {
-            width: 15%;
-        }
-
-        .act-th:nth-child(4) {
-            width: 18%;
-        }
-
-        .act-th:last-child {
-            text-align: right;
-            padding-right: 1.4rem;
-            width: 18%;
-        }
-
-    .act-td {
-        padding: 0.8rem 1rem;
-        color: var(--text);
-        border-bottom: 1px solid var(--border);
-        vertical-align: middle;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-        .act-td:first-child {
-            padding-left: 1.4rem;
-        }
-
-        .act-td:last-child {
-            text-align: right;
-            padding-right: 1.4rem;
-            font-family: var(--font-mono);
-            font-size: 0.78rem;
-            font-weight: 600;
-        }
-
-    .act-tr:hover .act-td {
-        background: rgba(255,255,255,0.022);
-    }
-
-    .act-tr:last-child .act-td {
-        border-bottom: none;
-    }
-
-    /* Category badge in table */
-    .cat-badge {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.3rem;
-        font-family: var(--font-mono);
-        font-size: 0.62rem;
-        font-weight: 600;
-        padding: 0.2rem 0.55rem;
-        border-radius: 3px;
-    }
-
-    .cat-badge-electricity {
-        background: rgba(255,200,50,0.1);
-        border: 1px solid rgba(255,200,50,0.2);
-        color: #ffc832;
-    }
-
-    .cat-badge-water {
-        background: rgba(50,150,255,0.1);
-        border: 1px solid rgba(50,150,255,0.2);
-        color: #4a96ff;
-    }
-
-    .cat-badge-petrol {
-        background: rgba(255,100,50,0.1);
-        border: 1px solid rgba(255,100,50,0.2);
-        color: #ff6432;
-    }
-
-    .cat-badge-diesel {
-        background: rgba(200,80,255,0.1);
-        border: 1px solid rgba(200,80,255,0.2);
-        color: #c850ff;
-    }
-
-    .cat-badge-travel {
-        background: rgba(57,255,20,0.08);
-        border: 1px solid rgba(57,255,20,0.2);
-        color: var(--accent);
-    }
-
-    /* Skeleton shimmer */
-    .skel {
-        background: var(--surface-3);
-        border-radius: 2px;
-        display: inline-block;
-    }
-
-    /* Responsive */
-    @media (max-width: 900px) {
-        .mgr-stat-grid {
-            grid-template-columns: 1fr 1fr;
-        }
-
-        .mgr-cat-grid {
-            grid-template-columns: repeat(3, 1fr);
-        }
-    }
-
-    @media (max-width: 600px) {
-        .mgr-stat-grid {
-            grid-template-columns: 1fr;
-        }
-
-        .mgr-cat-grid {
-            grid-template-columns: repeat(2, 1fr);
-        }
-
-        .act-table {
-            table-layout: auto;
-        }
-    }
+  }
 </style>
 {% endblock %}
 
-
 {% block content %}
 
-{# ── Page header ──────────────────────────────────────────────── #}
-<div class="page-header anim-fade-up">
+  <div class="eco-page-head">
     <div>
-        <div class="page-eyebrow">{{ org_name }} &nbsp;·&nbsp; Manager Portal</div>
-        <h1 class="page-title">{{ dept.name }}</h1>
-        <p class="page-subtitle">
-            {{ dept.location }} &nbsp;·&nbsp; Logged in as
-            <strong style="color:var(--text);">{{ manager_name }}</strong>
-        </p>
-    </div>
-    <div style="display:flex;align-items:center;gap:0.6rem;">
-        <a href="{% url 'add_activity' %}" class="btn-accent">
-            <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                <circle cx="6" cy="6" r="5.5" stroke="currentColor" stroke-width="1.3" fill="none" />
-                <path d="M6 3.5v5M3.5 6h5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
-            </svg>
-            Log Activity
-        </a>
-    </div>
-</div>
-
-
-{# ── Stat cards ───────────────────────────────────────────────── #}
-<div class="mgr-stat-grid">
-
-    {# Card 1: Monthly Emissions #}
-    <div class="admin-card anim-fade-up anim-delay-1">
-        <div class="card-shine"></div>
-        <div class="card-body-eco">
-
-            <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:1.1rem;">
-                <div style="width:36px;height:36px;background:var(--accent-dim);
-                            border:1px solid rgba(57,255,20,0.15);border-radius:8px;
-                            display:flex;align-items:center;justify-content:center;">
-                    {# Leaf / emissions icon #}
-                    <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-                        <path d="M2 15 L5 10 L8.5 12.5 L12 7 L15.5 9.5"
-                              stroke="#39ff14" stroke-width="1.6"
-                              stroke-linecap="round" stroke-linejoin="round" />
-                        <circle cx="15.5" cy="9.5" r="1.8" fill="#39ff14" />
-                    </svg>
-                </div>
-                <span style="font-family:var(--font-mono);font-size:0.58rem;font-weight:600;
-                             letter-spacing:0.12em;text-transform:uppercase;
-                             padding:0.2rem 0.5rem;border-radius:3px;
-                             background:rgba(57,255,20,0.08);border:1px solid rgba(57,255,20,0.15);
-                             color:var(--accent);">{{ current_month }}</span>
-            </div>
-
-            <div style="font-family:var(--font-mono);font-size:2.1rem;font-weight:700;
-                        letter-spacing:-0.04em;color:var(--text);line-height:1;margin-bottom:0.35rem;">
-                {{ monthly_emissions }}
-                <span style="font-size:0.85rem;color:var(--text-2);font-weight:400;">kg CO₂</span>
-            </div>
-            <div class="mono-label">Monthly Carbon Footprint</div>
-
-        </div>
+      <div class="eco-eyebrow">{{ org_name }} · Department Portal</div>
+      <h1 class="eco-page-title">{{ dept.name }}</h1>
+      <p class="eco-page-subtitle">{{ dept.location }} · Signed in as <strong style="color:var(--text-primary);font-weight:500;">{{ manager_name }}</strong></p>
     </div>
 
-    {# Card 2: Total Logs #}
-    <div class="admin-card anim-fade-up anim-delay-2">
-        <div class="card-shine"></div>
-        <div class="card-body-eco">
+    <div class="eco-head-actions">
+      <a href="{% url 'manager_analytics' %}" class="eco-btn eco-btn-secondary eco-btn-sm">Analytics</a>
+      <a href="{% url 'add_activity' %}" class="eco-btn eco-btn-primary eco-btn-sm">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+          <path d="M8 3.5v9M3.5 8h9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+        </svg>
+        Log Activity
+      </a>
+    </div>
+  </div>
 
-            <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:1.1rem;">
-                <div style="width:36px;height:36px;background:rgba(50,150,255,0.08);
-                            border:1px solid rgba(50,150,255,0.15);border-radius:8px;
-                            display:flex;align-items:center;justify-content:center;">
-                    {# Document / log icon #}
-                    <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-                        <rect x="3" y="2" width="12" height="14" rx="2"
-                              stroke="#4a96ff" stroke-width="1.5" fill="none" />
-                        <path d="M6 6.5h6M6 9.5h6M6 12.5h4"
-                              stroke="#4a96ff" stroke-width="1.3" stroke-linecap="round" />
-                    </svg>
-                </div>
-                <span style="font-family:var(--font-mono);font-size:0.58rem;font-weight:600;
-                             letter-spacing:0.12em;text-transform:uppercase;
-                             padding:0.2rem 0.5rem;border-radius:3px;
-                             background:rgba(50,150,255,0.08);border:1px solid rgba(50,150,255,0.15);
-                             color:#4a96ff;">ALL TIME</span>
-            </div>
-
-            <div style="font-family:var(--font-mono);font-size:2.1rem;font-weight:700;
-                        letter-spacing:-0.04em;color:var(--text);line-height:1;margin-bottom:0.35rem;">
-                {{ log_count }}
-                <span style="font-size:0.85rem;color:var(--text-2);font-weight:400;">entries</span>
-            </div>
-            <div class="mono-label">Total Activity Logs</div>
-
-        </div>
+  <!-- Top KPI Strip -->
+  <section class="eco-stat-grid">
+    <div class="eco-stat">
+      <div class="eco-stat-top">
+        <span class="eco-stat-label">Monthly Footprint</span>
+        <span class="eco-badge ok">{{ current_month }}</span>
+      </div>
+      <div class="eco-stat-value">{{ monthly_emissions }}<span class="eco-stat-unit">kg CO₂</span></div>
+      <div class="eco-stat-meta">Current calendar month emissions</div>
     </div>
 
-    {# Card 3: This Month's Entries #}
-    <div class="admin-card anim-fade-up anim-delay-3">
-        <div class="card-shine"></div>
-        <div class="card-body-eco">
-
-            <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:1.1rem;">
-                <div style="width:36px;height:36px;background:rgba(255,170,0,0.08);
-                            border:1px solid rgba(255,170,0,0.15);border-radius:8px;
-                            display:flex;align-items:center;justify-content:center;">
-                    {# Calendar icon #}
-                    <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-                        <rect x="2" y="3.5" width="14" height="12" rx="2"
-                              stroke="#ffaa00" stroke-width="1.5" fill="none" />
-                        <path d="M2 7.5h14" stroke="#ffaa00" stroke-width="1.3" />
-                        <path d="M6 2v3M12 2v3"
-                              stroke="#ffaa00" stroke-width="1.3" stroke-linecap="round" />
-                        <circle cx="6.5" cy="11" r="0.9" fill="#ffaa00" />
-                        <circle cx="9.5" cy="11" r="0.9" fill="#ffaa00" />
-                        <circle cx="12.5" cy="11" r="0.9" fill="#ffaa00" />
-                    </svg>
-                </div>
-                <span style="font-family:var(--font-mono);font-size:0.58rem;font-weight:600;
-                             letter-spacing:0.12em;text-transform:uppercase;
-                             padding:0.2rem 0.5rem;border-radius:3px;
-                             background:rgba(255,170,0,0.08);border:1px solid rgba(255,170,0,0.15);
-                             color:var(--warning);">{{ current_month }}</span>
-            </div>
-
-            <div style="font-family:var(--font-mono);font-size:2.1rem;font-weight:700;
-                        letter-spacing:-0.04em;color:var(--text);line-height:1;margin-bottom:0.35rem;">
-                {{ monthly_count }}
-                <span style="font-size:0.85rem;color:var(--text-2);font-weight:400;">logs</span>
-            </div>
-            <div class="mono-label">Entries This Month</div>
-
-        </div>
+    <div class="eco-stat">
+      <div class="eco-stat-top">
+        <span class="eco-stat-label">Total Entries</span>
+        <span class="eco-badge info">All Time</span>
+      </div>
+      <div class="eco-stat-value">{{ log_count }}<span class="eco-stat-unit">logs</span></div>
+      <div class="eco-stat-meta">Cumulative branch activity records</div>
     </div>
 
-</div>
+    <div class="eco-stat">
+      <div class="eco-stat-top">
+        <span class="eco-stat-label">Entries This Month</span>
+        <span class="eco-badge warn">{{ current_month }}</span>
+      </div>
+      <div class="eco-stat-value">{{ monthly_count }}<span class="eco-stat-unit">logs</span></div>
+      <div class="eco-stat-meta">Submitted in active reporting cycle</div>
+    </div>
+  </section>
 
-
-{# ── Category breakdown ───────────────────────────────────────── #}
-<div class="mgr-cat-grid anim-fade-up anim-delay-2">
-
-    <div class="cat-card">
-        <div class="cat-icon cat-icon-electricity">⚡</div>
-        <span class="cat-label">Electricity</span>
-        <span class="cat-value">
-            {{ category_totals.Electricity }}
-            <span class="cat-unit">kg CO₂</span>
-        </span>
+  <!-- 5-Category Breakdown -->
+  <section class="mgr-cat-grid">
+    <div class="mgr-cat-card">
+      <span class="cat-icon-box cat-elec">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+        </svg>
+      </span>
+      <span class="cat-name">Electricity</span>
+      <div class="cat-amt">{{ category_totals.Electricity }} <span>kg CO₂</span></div>
     </div>
 
-    <div class="cat-card">
-        <div class="cat-icon cat-icon-water">💧</div>
-        <span class="cat-label">Water</span>
-        <span class="cat-value">
-            {{ category_totals.Water }}
-            <span class="cat-unit">kg CO₂</span>
-        </span>
+    <div class="mgr-cat-card">
+      <span class="cat-icon-box cat-water">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2.69l5.66 5.66a8 8 0 11-11.31 0z" />
+        </svg>
+      </span>
+      <span class="cat-name">Water</span>
+      <div class="cat-amt">{{ category_totals.Water }} <span>kg CO₂</span></div>
     </div>
 
-    <div class="cat-card">
-        <div class="cat-icon cat-icon-petrol">⛽</div>
-        <span class="cat-label">Petrol</span>
-        <span class="cat-value">
-            {{ category_totals.Petrol }}
-            <span class="cat-unit">kg CO₂</span>
-        </span>
+    <div class="mgr-cat-card">
+      <span class="cat-icon-box cat-petrol">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 22V4a2 2 0 012-2h6a2 2 0 012 2v18" />
+          <path d="M13 10h2a2 2 0 012 2v5a1.5 1.5 0 003 0V8l-3-3" />
+          <path d="M2 22h12" />
+        </svg>
+      </span>
+      <span class="cat-name">Petrol</span>
+      <div class="cat-amt">{{ category_totals.Petrol }} <span>kg CO₂</span></div>
     </div>
 
-    <div class="cat-card">
-        <div class="cat-icon cat-icon-diesel">🛢️</div>
-        <span class="cat-label">Diesel</span>
-        <span class="cat-value">
-            {{ category_totals.Diesel }}
-            <span class="cat-unit">kg CO₂</span>
-        </span>
+    <div class="mgr-cat-card">
+      <span class="cat-icon-box cat-diesel">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <ellipse cx="12" cy="5" rx="7" ry="2.5" />
+          <path d="M5 5v14c0 1.38 3.13 2.5 7 2.5s7-1.12 7-2.5V5" />
+          <path d="M5 12c0 1.38 3.13 2.5 7 2.5s7-1.12 7-2.5" />
+        </svg>
+      </span>
+      <span class="cat-name">Diesel</span>
+      <div class="cat-amt">{{ category_totals.Diesel }} <span>kg CO₂</span></div>
     </div>
 
-    <div class="cat-card">
-        <div class="cat-icon cat-icon-travel">✈️</div>
-        <span class="cat-label">Travel</span>
-        <span class="cat-value">
-            {{ category_totals.Travel }}
-            <span class="cat-unit">kg CO₂</span>
-        </span>
+    <div class="mgr-cat-card">
+      <span class="cat-icon-box cat-travel">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17.8 19.2L16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z" />
+        </svg>
+      </span>
+      <span class="cat-name">Travel</span>
+      <div class="cat-amt">{{ category_totals.Travel }} <span>kg CO₂</span></div>
+    </div>
+  </section>
+
+  <!-- Recent Activity Table -->
+  <section class="eco-card">
+    <div class="eco-card-header">
+      <div>
+        <div class="eco-card-title">Recent Activity Logs</div>
+        <div class="eco-card-subtitle">Latest 10 records submitted for {{ dept.name }}</div>
+      </div>
+      <a href="{% url 'add_activity' %}" class="eco-btn eco-btn-secondary eco-btn-sm">+ Add Entry</a>
     </div>
 
-</div>
-
-
-{# ── Recent Activity table ────────────────────────────────────── #}
-<div class="admin-card anim-fade-up anim-delay-3">
-    <div class="card-shine"></div>
-
-    <div class="card-header-eco">
-        <span class="card-title-eco">Recent Activity Logs</span>
-        <a href="{% url 'add_activity' %}"
-           style="font-family:var(--font-mono);font-size:0.65rem;
-                  color:var(--text-2);text-decoration:none;
-                  display:flex;align-items:center;gap:0.3rem;transition:color 0.15s;"
-           onmouseover="this.style.color='var(--accent)'"
-           onmouseout="this.style.color='var(--text-2)'">
-            + Add New
-            <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-                <path d="M2 5h6M5.5 2.5L8 5l-2.5 2.5"
-                      stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
-            </svg>
-        </a>
-    </div>
-
-    <table class="act-table">
-        <thead>
+    {% if recent_logs %}
+      <div class="eco-table-scroll">
+        <table class="eco-table">
+          <thead>
             <tr>
-                <th class="act-th">Date</th>
-                <th class="act-th">Category</th>
-                <th class="act-th">Quantity</th>
-                <th class="act-th">Logged By</th>
-                <th class="act-th" style="text-align:right;padding-right:1.4rem;">CO₂ (kg)</th>
-                <th class="act-th" style="text-align:center;width:90px;">Actions</th>
+              <th>Date</th>
+              <th>Category</th>
+              <th>Quantity</th>
+              <th>Logged By</th>
+              <th class="col-right">CO₂ (kg)</th>
+              <th class="col-right">Actions</th>
             </tr>
-        </thead>
-        <tbody>
+          </thead>
+          <tbody>
             {% for log in recent_logs %}
-            <tr class="act-tr">
-                <td class="act-td">
-                    <span style="font-family:var(--font-mono);font-size:0.75rem;">
-                        {{ log.activity_date|date:"d M Y" }}
-                    </span>
+              <tr>
+                <td class="mono" style="font-size:0.8rem;">{{ log.activity_date|date:"d M Y" }}</td>
+                <td>
+                  <span class="cat-pill {% if log.category == 'Electricity' %}cat-elec{% elif log.category == 'Water' %}cat-water{% elif log.category == 'Petrol' %}cat-petrol{% elif log.category == 'Diesel' %}cat-diesel{% else %}cat-travel{% endif %}">
+                    {{ log.category }}
+                  </span>
                 </td>
-                <td class="act-td">
-                    <span class="cat-badge cat-badge-{{ log.category|lower }}">
-                        {% if log.category == 'Electricity' %}⚡
-                        {% elif log.category == 'Water' %}💧
-                        {% elif log.category == 'Petrol' %}⛽
-                        {% elif log.category == 'Diesel' %}🛢️
-                        {% elif log.category == 'Travel' %}✈️
-                        {% endif %}
-                        {{ log.category }}
-                    </span>
+                <td class="mono" style="color:var(--text-secondary);">
+                  {{ log.quantity }}
+                  <span style="color:var(--text-muted);font-size:0.74rem;">
+                    {% if log.category == 'Electricity' %}kWh{% elif log.category == 'Travel' %}km{% else %}L{% endif %}
+                  </span>
                 </td>
-                <td class="act-td" style="color:var(--text-2);">
-                    {{ log.quantity }}
-                    <span style="font-size:0.7rem;color:var(--text-3);">
-                        {% if log.category == 'Electricity' %}kWh
-                        {% elif log.category == 'Water' %}L
-                        {% elif log.category == 'Travel' %}km
-                        {% else %}L
-                        {% endif %}
-                    </span>
-                </td>
-                <td class="act-td" style="color:var(--text-2);font-size:0.78rem;">
-                    {{ log.logged_by.username|default:"—" }}
-                </td>
-                <td class="act-td" style="color:var(--accent);">
-                    {{ log.emissions_amount }}
-                </td>
-
-                {# ── Edit / Delete action buttons ── #}
-                <td class="act-td" style="text-align:center;white-space:nowrap;">
-
-                    {# Edit — navigates to edit_activity view #}
-                    <a href="{% url 'edit_activity' log.id %}"
-                       title="Edit"
-                       style="display:inline-flex;align-items:center;justify-content:center;
-                              width:28px;height:28px;border-radius:5px;
-                              background:rgba(57,255,20,0.06);
-                              border:1px solid rgba(57,255,20,0.18);
-                              color:var(--accent);text-decoration:none;margin-right:0.3rem;
-                              transition:background 0.15s,border-color 0.15s;"
-                       onmouseover="this.style.background='rgba(57,255,20,0.16)';this.style.borderColor='rgba(57,255,20,0.4)'"
-                       onmouseout="this.style.background='rgba(57,255,20,0.06)';this.style.borderColor='rgba(57,255,20,0.18)'">
-                        <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
-                            <path d="M11.5 1.5a2.121 2.121 0 0 1 3 3L5 14H2v-3L11.5 1.5z"
-                                  stroke="currentColor" stroke-width="1.5"
-                                  stroke-linecap="round" stroke-linejoin="round" />
-                        </svg>
+                <td style="color:var(--text-secondary);font-size:0.84rem;">{{ log.logged_by.username|default:"—" }}</td>
+                <td class="col-right mono" style="color:var(--accent);font-weight:600;">{{ log.emissions_amount }}</td>
+                <td class="col-right" style="white-space:nowrap;">
+                  <div style="display:inline-flex;gap:0.4rem;justify-content:flex-end;">
+                    <a href="{% url 'edit_activity' log.id %}" class="eco-icon-btn" title="Edit log">
+                      <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+                        <path d="M11.5 2.5a1.8 1.8 0 012.5 2.5L5.5 13.5 2 14.5l1-3.5 8.5-8.5z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
+                      </svg>
                     </a>
-
-                    {# Delete — opens the confirmation modal #}
                     <button type="button"
-                            title="Delete"
-                            onclick="openDeleteModal({{ log.id }}, '{% url 'delete_activity' log.id %}')"
-                            style="display:inline-flex;align-items:center;justify-content:center;
-                                   width:28px;height:28px;border-radius:5px;
-                                   background:rgba(255,68,68,0.06);
-                                   border:1px solid rgba(255,68,68,0.18);
-                                   color:#ff4444;cursor:pointer;
-                                   transition:background 0.15s,border-color 0.15s;">
-                        <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
-                            <polyline points="3 6 4 14 12 14 13 6"
-                                      stroke="currentColor" stroke-width="1.5"
-                                      stroke-linecap="round" stroke-linejoin="round" />
-                            <line x1="1" y1="4" x2="15" y2="4"
-                                  stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-                            <path d="M6 4V3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1"
-                                  stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-                        </svg>
+                            class="eco-icon-btn danger"
+                            title="Delete log"
+                            onclick="openDeleteModal({{ log.id }}, '{% url 'delete_activity' log.id %}')">
+                      <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+                        <path d="M2.5 4.5h11M6 4.5V3a1 1 0 011-1h2a1 1 0 011 1v1.5M4 4.5l.7 8.5a1 1 0 001 .9h4.6a1 1 0 001-.9l.7-8.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+                      </svg>
                     </button>
-
+                  </div>
                 </td>
-            </tr>
-            {% empty %}
-            {# Three static skeleton rows shown when no logs exist #}
-            <tr>
-                <td class="act-td"><span class="skel" style="width:80px;height:9px;display:inline-block;"></span></td>
-                <td class="act-td"><span class="skel" style="width:70px;height:18px;border-radius:3px;display:inline-block;"></span></td>
-                <td class="act-td"><span class="skel" style="width:50px;height:9px;background:var(--surface-2);display:inline-block;"></span></td>
-                <td class="act-td"><span class="skel" style="width:60px;height:9px;display:inline-block;"></span></td>
-                <td class="act-td" style="text-align:right;padding-right:1.4rem;"><span class="skel" style="width:40px;height:9px;display:inline-block;"></span></td>
-                <td class="act-td"></td>
-            </tr>
-            <tr>
-                <td class="act-td"><span class="skel" style="width:70px;height:9px;display:inline-block;"></span></td>
-                <td class="act-td"><span class="skel" style="width:60px;height:18px;border-radius:3px;display:inline-block;"></span></td>
-                <td class="act-td"><span class="skel" style="width:45px;height:9px;background:var(--surface-2);display:inline-block;"></span></td>
-                <td class="act-td"><span class="skel" style="width:70px;height:9px;display:inline-block;"></span></td>
-                <td class="act-td" style="text-align:right;padding-right:1.4rem;"><span class="skel" style="width:35px;height:9px;display:inline-block;"></span></td>
-                <td class="act-td"></td>
-            </tr>
-            <tr>
-                <td colspan="6" style="padding:1.5rem;text-align:center;border-bottom:none;">
-                    <span style="font-family:var(--font-mono);font-size:0.7rem;color:var(--text-3);">
-                        No activity logged yet —
-                        <a href="{% url 'add_activity' %}"
-                           style="color:var(--accent);text-decoration:none;">add your first entry →</a>
-                    </span>
-                </td>
-            </tr>
+              </tr>
             {% endfor %}
-        </tbody>
-    </table>
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="eco-empty">
+        <div class="eco-empty-title">No activity logged yet</div>
+        <p class="eco-empty-desc">Record your department's first utility or fuel consumption entry to calculate emissions.</p>
+        <a href="{% url 'add_activity' %}" class="eco-btn eco-btn-primary eco-btn-sm">Log First Activity</a>
+      </div>
+    {% endif %}
+  </section>
 
-</div>{# /.admin-card activity table #}
+  <!-- Delete Activity Modal -->
+  <div class="eco-modal-backdrop" id="deleteModal">
+    <div class="eco-modal">
+      <div class="eco-modal-head">
+        <span style="font-family:var(--font-display);font-weight:600;">Delete Activity Log</span>
+        <button type="button" class="eco-icon-btn" onclick="closeDeleteModal()" aria-label="Close">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+            <path d="M2 2l8 8M10 2L2 10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
 
-
-
-<div id="deleteModal"
-     style="display:none;position:fixed;inset:0;z-index:9999;
-            background:rgba(0,0,0,0.78);backdrop-filter:blur(4px);
-            align-items:center;justify-content:center;">
-
-    <div style="background:var(--surface);border:1px solid var(--border-2);
-                border-radius:var(--radius-lg);padding:2rem;
-                width:100%;max-width:420px;margin:1rem;
-                box-shadow:0 24px 64px rgba(0,0,0,0.6);position:relative;">
-
-        {# Red accent stripe #}
-        <div style="position:absolute;top:0;left:0;right:0;height:2px;
-                    background:linear-gradient(90deg,#ff4444,transparent 60%);
-                    border-radius:var(--radius-lg) var(--radius-lg) 0 0;"></div>
-
-        {# Header row #}
-        <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:1.25rem;">
-            <div style="width:36px;height:36px;border-radius:8px;flex-shrink:0;
-                        background:rgba(255,68,68,0.10);border:1px solid rgba(255,68,68,0.22);
-                        display:flex;align-items:center;justify-content:center;">
-                <svg width="15" height="15" viewBox="0 0 16 16" fill="none" style="color:#ff4444;">
-                    <polyline points="3 6 4 14 12 14 13 6"
-                              stroke="currentColor" stroke-width="1.5"
-                              stroke-linecap="round" stroke-linejoin="round" />
-                    <line x1="1" y1="4" x2="15" y2="4"
-                          stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-                    <path d="M6 4V3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1"
-                          stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-                </svg>
-            </div>
-            <div>
-                <div style="font-family:var(--font-mono);font-weight:700;
-                            color:var(--text);font-size:0.88rem;">Delete Activity Log</div>
-                <div style="font-size:0.72rem;color:var(--text-2);margin-top:0.1rem;">
-                    This action cannot be undone.
-                </div>
-            </div>
+      <div class="eco-modal-body">
+        <p style="margin:0 0 1rem;font-size:0.86rem;color:var(--text-secondary);">
+          This permanently removes the selected entry from your department ledger.
+        </p>
+        <div class="del-summary-box">
+          <div>
+            <div style="font-size:0.72rem;color:var(--text-muted);">Category</div>
+            <div id="modal-category" class="mono" style="font-weight:600;margin-top:0.15rem;">—</div>
+          </div>
+          <div>
+            <div style="font-size:0.72rem;color:var(--text-muted);">Date</div>
+            <div id="modal-date" class="mono" style="font-weight:600;margin-top:0.15rem;">—</div>
+          </div>
+          <div>
+            <div style="font-size:0.72rem;color:var(--text-muted);">Quantity</div>
+            <div id="modal-quantity" class="mono" style="font-weight:600;margin-top:0.15rem;">—</div>
+          </div>
+          <div>
+            <div style="font-size:0.72rem;color:var(--text-muted);">CO₂ Output</div>
+            <div id="modal-emissions" class="mono" style="font-weight:600;color:var(--status-danger);margin-top:0.15rem;">—</div>
+          </div>
         </div>
+      </div>
 
-        {# Summary grid — populated by JS before the modal opens #}
-        <div style="background:var(--surface-2);border:1px solid var(--border);
-                    border-radius:var(--radius);padding:0.85rem 1rem;margin-bottom:1.5rem;">
-            <div style="font-size:0.68rem;color:var(--text-3);font-family:var(--font-mono);
-                        text-transform:uppercase;letter-spacing:0.08em;margin-bottom:0.55rem;">
-                You are about to permanently delete
-            </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem 1rem;">
-                <div>
-                    <div style="font-size:0.67rem;color:var(--text-3);">Category</div>
-                    <div id="modal-category"
-                         style="font-family:var(--font-mono);font-weight:600;
-                                color:var(--text);font-size:0.82rem;margin-top:0.1rem;">—</div>
-                </div>
-                <div>
-                    <div style="font-size:0.67rem;color:var(--text-3);">Date</div>
-                    <div id="modal-date"
-                         style="font-family:var(--font-mono);font-weight:600;
-                                color:var(--text);font-size:0.82rem;margin-top:0.1rem;">—</div>
-                </div>
-                <div>
-                    <div style="font-size:0.67rem;color:var(--text-3);">Quantity</div>
-                    <div id="modal-quantity"
-                         style="font-family:var(--font-mono);font-weight:600;
-                                color:var(--text);font-size:0.82rem;margin-top:0.1rem;">—</div>
-                </div>
-                <div>
-                    <div style="font-size:0.67rem;color:var(--text-3);">kg CO₂</div>
-                    <div id="modal-emissions"
-                         style="font-family:var(--font-mono);font-weight:700;
-                                color:#ff4444;font-size:0.82rem;margin-top:0.1rem;">—</div>
-                </div>
-            </div>
+      <form id="deleteForm" method="POST">
+        {% csrf_token %}
+        <div class="eco-modal-foot">
+          <button type="button" class="eco-btn eco-btn-ghost eco-btn-sm" onclick="closeDeleteModal()">Cancel</button>
+          <button type="submit" class="eco-btn eco-btn-danger-solid eco-btn-sm">Delete Entry</button>
         </div>
-
-        {# Form — action URL is set dynamically by JS #}
-        <form id="deleteForm" method="POST">
-            {% csrf_token %}
-            <div style="display:flex;gap:0.75rem;justify-content:flex-end;">
-                <button type="button" onclick="closeDeleteModal()"
-                        style="padding:0.5rem 1.1rem;background:transparent;cursor:pointer;
-                               border:1px solid var(--border-2);border-radius:var(--radius);
-                               color:var(--text-2);font-family:var(--font-mono);font-size:0.78rem;
-                               transition:border-color 0.15s,color 0.15s;"
-                        onmouseover="this.style.color='var(--text)'"
-                        onmouseout="this.style.color='var(--text-2)'">
-                    Cancel
-                </button>
-                <button type="submit"
-                        style="padding:0.5rem 1.25rem;background:#ff4444;border:none;
-                               border-radius:var(--radius);color:#fff;cursor:pointer;
-                               font-family:var(--font-mono);font-size:0.78rem;font-weight:700;
-                               transition:background 0.15s;"
-                        onmouseover="this.style.background='#e03333'"
-                        onmouseout="this.style.background='#ff4444'">
-                    Delete Log
-                </button>
-            </div>
-        </form>
-
+      </form>
     </div>
-</div>{# /#deleteModal #}
+  </div>
 
+{% endblock %}
 
-{# ── Modal JavaScript ──────────────────────────────────────────── #}
+{% block extra_scripts %}
 <script>
-    function openDeleteModal(logId, deleteUrl) {
-        const modal = document.getElementById('deleteModal');
-
-        // Show spinner state immediately so the modal feels instant
-        ['modal-category', 'modal-date', 'modal-quantity', 'modal-emissions']
-            .forEach(id => document.getElementById(id).textContent = '…');
-
-        modal.style.display = 'flex';
-
-        // Fetch log details from the JSON GET endpoint (same URL, GET method)
-        fetch(deleteUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
-            .then(r => { if (!r.ok) throw new Error(); return r.json(); })
-            .then(data => {
-                document.getElementById('modal-category').textContent = data.category;
-                document.getElementById('modal-date').textContent = data.activity_date;
-                document.getElementById('modal-quantity').textContent =
-                    parseFloat(data.quantity).toFixed(2) + ' units';
-                document.getElementById('modal-emissions').textContent =
-                    parseFloat(data.emissions_amount).toFixed(2) + ' kg';
-
-                // Point the POST form to the correct URL for this specific log
-                document.getElementById('deleteForm').action = deleteUrl;
-            })
-            .catch(() => {
-                document.getElementById('modal-category').textContent = 'Error loading details';
-            });
-    }
-
-    function closeDeleteModal() {
-        document.getElementById('deleteModal').style.display = 'none';
-    }
-
-    // Backdrop click closes modal
-    document.getElementById('deleteModal').addEventListener('click', function (e) {
-        if (e.target === this) closeDeleteModal();
+  function openDeleteModal(logId, deleteUrl) {
+    var modal = document.getElementById('deleteModal');
+    ['modal-category', 'modal-date', 'modal-quantity', 'modal-emissions'].forEach(function (id) {
+      document.getElementById(id).textContent = '…';
     });
+    modal.classList.add('open');
 
-    // Escape key closes modal
-    document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') closeDeleteModal();
-    });
+    fetch(deleteUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+      .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
+      .then(function (data) {
+        document.getElementById('modal-category').textContent = data.category;
+        document.getElementById('modal-date').textContent = data.activity_date;
+        document.getElementById('modal-quantity').textContent = parseFloat(data.quantity).toFixed(2) + ' units';
+        document.getElementById('modal-emissions').textContent = parseFloat(data.emissions_amount).toFixed(2) + ' kg';
+        document.getElementById('deleteForm').action = deleteUrl;
+      })
+      .catch(function () {
+        document.getElementById('modal-category').textContent = 'Unable to load details';
+      });
+  }
+
+  function closeDeleteModal() {
+    document.getElementById('deleteModal').classList.remove('open');
+  }
+
+  document.getElementById('deleteModal').addEventListener('click', function (e) {
+    if (e.target === this) closeDeleteModal();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeDeleteModal();
+  });
 </script>
-
 {% endblock %}
