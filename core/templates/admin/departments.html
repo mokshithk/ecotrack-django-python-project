@@ -1,1377 +1,285 @@
 ﻿{% extends 'admin/base_admin.html' %}
-{% load static %}
+
+{% block page_title %}Departments{% endblock %}
+{% block breadcrumb %}Departments{% endblock %}
+{% block nav_departments %}active{% endblock %}
+
+{% block extra_head %}
+<style>
+  .dept-workspace {
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: 1.5rem;
+    align-items: start;
+  }
+
+  .dept-sticky-form {
+    position: sticky;
+    top: calc(var(--topbar-h) + 1.5rem);
+  }
+
+  .dept-filter-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 0.75rem;
+    align-items: end;
+    padding: 1rem 1.25rem;
+    background: var(--surface-1);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    margin-bottom: 1rem;
+  }
+
+  .dept-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-sm);
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-border);
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .dept-name-cell {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+  }
+
+  .dept-actions-cell {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.4rem;
+  }
+
+  @media (max-width: 1080px) {
+    .dept-workspace {
+      grid-template-columns: 1fr;
+    }
+    .dept-sticky-form {
+      position: static;
+    }
+  }
+
+  @media (max-width: 680px) {
+    .dept-filter-bar {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+{% endblock %}
 
 {% block content %}
 
-
-<style>
-    @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
-
-    /* ── Tokens ─────────────────────────────────────── */
-    .dp-root {
-        --bg: #121212;
-        --surf: #1c1c1c;
-        --surf2: #222222;
-        --surf3: #2a2a2a;
-        --border: rgba(255,255,255,0.07);
-        --border2: rgba(255,255,255,0.12);
-        --accent: #39ff14;
-        --accent-dim: rgba(57,255,20,0.10);
-        --accent-glow: rgba(57,255,20,0.30);
-        --accent-bdr: rgba(57,255,20,0.22);
-        --txt1: #f1f1f1;
-        --txt2: #909090;
-        --txt3: #555;
-        --radius: 12px;
-        --radius-sm: 8px;
-        --ease: 0.2s cubic-bezier(.4,0,.2,1);
-        font-family: 'Space Grotesk', sans-serif;
-        color: var(--txt1);
-    }
-
-    /* ── Page wrapper ───────────────────────────────── */
-    .dp-root {
-        padding: 1.5rem 1.5rem 4rem; /* tighter horizontal padding */
-        width: 100%;
-        box-sizing: border-box; /* padding counted inside, never causes scroll */
-        overflow-x: hidden;
-        animation: dp-in .45s ease both;
-    }
-
-    @keyframes dp-in {
-        from {
-            opacity: 0;
-            transform: translateY(14px)
-        }
-
-        to {
-            opacity: 1;
-            transform: translateY(0)
-        }
-    }
-
-    /* ── Flash messages ─────────────────────────────── */
-    .dp-flash {
-        display: flex;
-        align-items: center;
-        gap: .65rem;
-        padding: .75rem 1.1rem;
-        border-radius: var(--radius-sm);
-        font-size: .85rem;
-        font-weight: 500;
-        margin-bottom: 1.5rem;
-        border: 1px solid;
-    }
-
-        .dp-flash.success {
-            background: rgba(57,255,20,.08);
-            border-color: var(--accent-bdr);
-            color: #70ff45;
-        }
-
-        .dp-flash.error {
-            background: rgba(255,70,70,.08);
-            border-color: rgba(255,70,70,.25);
-            color: #ff8080;
-        }
-
-        .dp-flash svg {
-            width: 15px;
-            height: 15px;
-            flex-shrink: 0;
-        }
-
-    /* ── Page header ────────────────────────────────── */
-    .dp-header {
-        display: flex;
-        align-items: flex-end;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 1rem;
-        margin-bottom: 2.25rem;
-    }
-
-    .dp-header-left {
-        display: flex;
-        flex-direction: column;
-        gap: .3rem;
-    }
-
-    .dp-eyebrow {
-        font-family: 'JetBrains Mono', monospace;
-        font-size: .68rem;
-        letter-spacing: .18em;
-        text-transform: uppercase;
-        color: var(--accent);
-        opacity: .75;
-    }
-
-    .dp-title {
-        font-size: 1.85rem;
-        font-weight: 700;
-        letter-spacing: -.025em;
-        margin: 0;
-        line-height: 1.15;
-    }
-
-        .dp-title span {
-            color: var(--accent);
-        }
-
-    .dp-subtitle {
-        font-size: .85rem;
-        color: var(--txt2);
-        margin: 0;
-    }
-
-    .dp-badge {
-        display: inline-flex;
-        align-items: center;
-        gap: .45rem;
-        background: var(--accent-dim);
-        border: 1px solid var(--accent-bdr);
-        color: var(--accent);
-        font-family: 'JetBrains Mono', monospace;
-        font-size: .72rem;
-        padding: .4rem .9rem;
-        border-radius: 100px;
-        white-space: nowrap;
-    }
-
-    .dp-badge-dot {
-        width: 6px;
-        height: 6px;
-        border-radius: 50%;
-        background: var(--accent);
-        box-shadow: 0 0 6px var(--accent-glow);
-        animation: dp-blink 2.2s ease-in-out infinite;
-    }
-
-    @keyframes dp-blink {
-        0%,100% {
-            opacity: 1;
-            transform: scale(1);
-        }
-
-        50% {
-            opacity: .4;
-            transform: scale(.75);
-        }
-    }
-
-    /* ── Card base ──────────────────────────────────── */
-    .dp-card {
-        background: var(--surf);
-        border: 1px solid var(--border2);
-        border-radius: var(--radius);
-        overflow: hidden;
-    }
-
-    .dp-card-head {
-        display: flex;
-        align-items: center;
-        gap: .7rem;
-        padding: 1.35rem 1.6rem 1.1rem;
-        border-bottom: 1px solid var(--border);
-    }
-
-    .dp-card-icon {
-        width: 34px;
-        height: 34px;
-        background: var(--accent-dim);
-        border: 1px solid var(--accent-bdr);
-        border-radius: var(--radius-sm);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        flex-shrink: 0;
-    }
-
-        .dp-card-icon svg {
-            width: 16px;
-            height: 16px;
-            stroke: var(--accent);
-        }
-
-    .dp-card-htxt {
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-    }
-
-    .dp-card-htitle {
-        font-size: .92rem;
-        font-weight: 600;
-        color: var(--txt1);
-        margin: 0;
-    }
-
-    .dp-card-hdesc {
-        font-size: .76rem;
-        color: var(--txt3);
-        margin: 0;
-    }
-
-    /* ── Two-column layout ──────────────────────────── */
-    .dp-layout {
-        display: grid;
-        grid-template-columns: 300px minmax(0, 1fr); /* 300 px form + shrinkable right */
-        gap: 1.25rem;
-        align-items: start;
-    }
-
-    .dp-form-wrap {
-        position: sticky;
-        top: 1.5rem;
-    }
-
-    /* ── Form body ──────────────────────────────────── */
-    .dp-form-body {
-        padding: 1.5rem 1.6rem 1.75rem;
-        display: flex;
-        flex-direction: column;
-        gap: 1.1rem;
-    }
-
-    .dp-field {
-        display: flex;
-        flex-direction: column;
-        gap: .42rem;
-    }
-
-    .dp-label {
-        font-family: 'JetBrains Mono', monospace;
-        font-size: .68rem;
-        letter-spacing: .1em;
-        text-transform: uppercase;
-        color: var(--txt2);
-    }
-
-        .dp-label em {
-            color: var(--accent);
-            font-style: normal;
-            margin-left: 2px;
-        }
-
-    .dp-input {
-        background: var(--surf2);
-        border: 1px solid var(--border2);
-        border-radius: var(--radius-sm);
-        color: var(--txt1);
-        font-family: 'Space Grotesk', sans-serif;
-        font-size: .88rem;
-        padding: .68rem .95rem;
-        width: 100%;
-        outline: none;
-        box-sizing: border-box;
-        transition: border-color var(--ease), box-shadow var(--ease), background var(--ease);
-        -webkit-appearance: none;
-    }
-
-        .dp-input::placeholder {
-            color: var(--txt3);
-            font-size: .83rem;
-        }
-
-        .dp-input:focus {
-            border-color: var(--accent-bdr);
-            background: var(--surf3);
-            box-shadow: 0 0 0 3px rgba(57,255,20,.07), inset 0 0 10px rgba(57,255,20,.025);
-        }
-
-    .dp-row {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: .85rem;
-    }
-
-    /* ── Submit btn ─────────────────────────────────── */
-    .dp-btn {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: .55rem;
-        width: 100%;
-        padding: .8rem 1rem;
-        background: var(--accent);
-        color: #050505;
-        font-family: 'Space Grotesk', sans-serif;
-        font-size: .9rem;
-        font-weight: 700;
-        border: none;
-        border-radius: var(--radius-sm);
-        cursor: pointer;
-        margin-top: .3rem;
-        transition: opacity var(--ease), box-shadow var(--ease), transform var(--ease);
-        letter-spacing: .01em;
-    }
-
-        .dp-btn svg {
-            width: 15px;
-            height: 15px;
-            flex-shrink: 0;
-        }
-
-        .dp-btn:hover {
-            opacity: .88;
-            box-shadow: 0 4px 22px var(--accent-glow);
-            transform: translateY(-1px);
-        }
-
-        .dp-btn:active {
-            transform: translateY(0);
-            opacity: 1;
-        }
-
-    /* ── Right panel ────────────────────────────────── */
-    .dp-right {
-        display: flex;
-        flex-direction: column;
-        gap: 1.2rem;
-    }
-
-    .dp-section-bar {
-        display: flex;
-        align-items: center;
-        gap: .8rem;
-    }
-
-    .dp-section-title {
-        font-size: 1rem;
-        font-weight: 600;
-        color: var(--txt1);
-        margin: 0;
-        white-space: nowrap;
-        display: flex;
-        align-items: center;
-        gap: .55rem;
-    }
-
-        .dp-section-title::before {
-            content: '';
-            display: block;
-            width: 3px;
-            height: 17px;
-            background: var(--accent);
-            border-radius: 2px;
-            box-shadow: 0 0 8px var(--accent-glow);
-        }
-
-    .dp-section-line {
-        flex: 1;
-        height: 1px;
-        background: var(--border);
-    }
-
-    /* ── Dept card grid ─────────────────────────────── */
-    .dp-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
-        gap: 1rem;
-    }
-
-    .dp-dept-card {
-        background: var(--surf);
-        border: 1px solid var(--border2);
-        border-radius: var(--radius);
-        padding: 1.3rem 1.4rem 1.2rem;
-        display: flex;
-        flex-direction: column;
-        gap: .8rem;
-        transition: border-color var(--ease), transform var(--ease), box-shadow var(--ease);
-        animation: dp-cin .4s ease both;
-    }
-
-    @keyframes dp-cin {
-        from {
-            opacity: 0;
-            transform: translateY(8px)
-        }
-
-        to {
-            opacity: 1;
-            transform: translateY(0)
-        }
-    }
-
-    .dp-dept-card:hover {
-        border-color: var(--accent-bdr);
-        transform: translateY(-3px);
-        box-shadow: 0 8px 30px rgba(0,0,0,.4), 0 0 18px rgba(57,255,20,.06);
-    }
-
-    .dp-dc-top {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: .6rem;
-    }
-
-    .dp-dc-avatar {
-        width: 40px;
-        height: 40px;
-        background: var(--accent-dim);
-        border: 1px solid var(--accent-bdr);
-        border-radius: var(--radius-sm);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        flex-shrink: 0;
-        font-family: 'JetBrains Mono', monospace;
-        font-size: .8rem;
-        font-weight: 500;
-        color: var(--accent);
-        letter-spacing: .04em;
-    }
-
-    .dp-dc-pill {
-        display: flex;
-        align-items: center;
-        gap: .3rem;
-        background: var(--accent-dim);
-        border: 1px solid var(--accent-bdr);
-        color: var(--accent);
-        font-family: 'JetBrains Mono', monospace;
-        font-size: .62rem;
-        letter-spacing: .07em;
-        text-transform: uppercase;
-        padding: .22rem .6rem;
-        border-radius: 100px;
-    }
-
-    .dp-dc-pill-dot {
-        width: 5px;
-        height: 5px;
-        border-radius: 50%;
-        background: var(--accent);
-    }
-
-    .dp-dc-name {
-        font-size: .98rem;
-        font-weight: 600;
-        color: var(--txt1);
-        margin: 0;
-        letter-spacing: -.01em;
-    }
-
-    .dp-dc-divider {
-        height: 1px;
-        background: var(--border);
-    }
-
-    .dp-dc-meta {
-        display: flex;
-        flex-direction: column;
-        gap: .45rem;
-    }
-
-    .dp-dc-row {
-        display: flex;
-        align-items: center;
-        gap: .5rem;
-        font-size: .8rem;
-        color: var(--txt2);
-    }
-
-        .dp-dc-row svg {
-            width: 13px;
-            height: 13px;
-            stroke: var(--txt3);
-            flex-shrink: 0;
-        }
-
-    .dp-dc-val {
-        color: var(--txt1);
-        font-weight: 500;
-    }
-
-    /* ── Empty state ────────────────────────────────── */
-    .dp-empty {
-        grid-column: 1/-1;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 1rem;
-        padding: 4rem 2rem;
-        background: var(--surf);
-        border: 1px dashed var(--border2);
-        border-radius: var(--radius);
-        text-align: center;
-        animation: dp-cin .5s ease both;
-    }
-
-    .dp-empty-ring {
-        width: 68px;
-        height: 68px;
-        border-radius: 50%;
-        background: var(--accent-dim);
-        border: 1px solid var(--accent-bdr);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        position: relative;
-    }
-
-        .dp-empty-ring::after {
-            content: '';
-            position: absolute;
-            inset: -9px;
-            border-radius: 50%;
-            border: 1px dashed var(--accent-bdr);
-            opacity: .5;
-            animation: dp-spin 12s linear infinite;
-        }
-
-    @keyframes dp-spin {
-        to {
-            transform: rotate(360deg)
-        }
-    }
-
-    .dp-empty-ring svg {
-        width: 28px;
-        height: 28px;
-        stroke: var(--accent);
-        opacity: .8;
-    }
-
-    .dp-empty-title {
-        font-size: 1.05rem;
-        font-weight: 600;
-        color: var(--txt1);
-        margin: 0;
-    }
-
-    .dp-empty-desc {
-        font-size: .83rem;
-        color: var(--txt3);
-        max-width: 300px;
-        line-height: 1.65;
-        margin: 0;
-    }
-
-    /* ── Search / Filter bar ────────────────────────── */
-    .dp-search-card {
-        background: var(--surf);
-        border: 1px solid var(--border2);
-        border-radius: var(--radius);
-        padding: .75rem 1rem; /* was 1.1 / 1.4 */
-        margin-bottom: 1rem; /* was 1.4 */
-        display: flex;
-        align-items: flex-end;
-        gap: .6rem; /* was 1rem */
-        flex-wrap: wrap;
-    }
-
-    .dp-search-field {
-        display: flex;
-        flex-direction: column;
-        gap: .3rem;
-        flex: 1;
-        min-width: 130px; /* was 160px */
-        max-width: 260px; /* NEW — inputs never go too wide */
-    }
-
-    .dp-search-label {
-        font-family: 'JetBrains Mono', monospace;
-        font-size: .62rem; /* was .65 */
-        letter-spacing: .1em;
-        text-transform: uppercase;
-        color: var(--txt3);
-    }
-
-    .dp-search-input {
-        background: var(--surf2);
-        border: 1px solid var(--border2);
-        border-radius: var(--radius-sm);
-        color: var(--txt1);
-        font-family: 'Space Grotesk', sans-serif;
-        font-size: .83rem; /* was .85 */
-        padding: .45rem .75rem; /* was .6 / .9 — saves ~6px height */
-        outline: none;
-        width: 100%;
-        box-sizing: border-box;
-        transition: border-color var(--ease), box-shadow var(--ease);
-    }
-
-        .dp-search-input::placeholder {
-            color: var(--txt3);
-        }
-
-        .dp-search-input:focus {
-            border-color: var(--accent-bdr);
-            box-shadow: 0 0 0 3px rgba(57,255,20,.07);
-        }
-
-    .dp-search-actions {
-        display: flex;
-        gap: .45rem; /* was .6 */
-        align-items: center;
-        padding-bottom: 1px;
-    }
-
-    .dp-btn-search {
-        display: inline-flex;
-        align-items: center;
-        gap: .4rem;
-        padding: .45rem .85rem; /* was .6 / 1.15 */
-        background: var(--accent);
-        color: #050505;
-        font-family: 'Space Grotesk', sans-serif;
-        font-size: .8rem; /* was .84 */
-        font-weight: 700;
-        border: none;
-        border-radius: var(--radius-sm);
-        cursor: pointer;
-        white-space: nowrap;
-        transition: opacity var(--ease), box-shadow var(--ease), transform var(--ease);
-    }
-
-        .dp-btn-search svg {
-            width: 13px;
-            height: 13px;
-            flex-shrink: 0;
-        }
-
-        .dp-btn-search:hover {
-            opacity: .88;
-            box-shadow: 0 3px 16px var(--accent-glow);
-            transform: translateY(-1px);
-        }
-
-    .dp-btn-clear {
-        display: inline-flex;
-        align-items: center;
-        gap: .35rem;
-        padding: .45rem .7rem; /* was .6 / .95 */
-        background: transparent;
-        color: var(--txt2);
-        font-family: 'Space Grotesk', sans-serif;
-        font-size: .8rem; /* was .84 */
-        font-weight: 500;
-        border: 1px solid var(--border2);
-        border-radius: var(--radius-sm);
-        cursor: pointer;
-        white-space: nowrap;
-        text-decoration: none;
-        transition: border-color var(--ease), color var(--ease);
-    }
-
-        .dp-btn-clear svg {
-            width: 12px;
-            height: 12px;
-            flex-shrink: 0;
-        }
-
-        .dp-btn-clear:hover {
-            border-color: var(--accent-bdr);
-            color: var(--accent);
-        }
-
-    .dp-filter-chip {
-        display: inline-flex;
-        align-items: center;
-        gap: .4rem;
-        background: rgba(57,255,20,.07);
-        border: 1px solid var(--accent-bdr);
-        color: var(--accent);
-        font-family: 'JetBrains Mono', monospace;
-        font-size: .68rem;
-        padding: .28rem .65rem;
-        border-radius: 100px;
-        white-space: nowrap;
-    }
-
-    /* ── Department table ───────────────────────────── */
-    .dp-table-wrap {
-        background: var(--surf);
-        border: 1px solid var(--border2);
-        border-radius: var(--radius);
-        overflow: hidden;
-    }
-
-    .dp-table-head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 1rem;
-        padding: 1.1rem 1.4rem .9rem;
-        border-bottom: 1px solid var(--border);
-        flex-wrap: wrap;
-    }
-
-    .dp-table-title {
-        font-size: .9rem;
-        font-weight: 600;
-        color: var(--txt1);
-        margin: 0;
-        display: flex;
-        align-items: center;
-        gap: .5rem;
-    }
-
-        .dp-table-title::before {
-            content: '';
-            display: block;
-            width: 3px;
-            height: 15px;
-            background: var(--accent);
-            border-radius: 2px;
-            box-shadow: 0 0 7px var(--accent-glow);
-        }
-
-    .dp-table-count {
-        font-family: 'JetBrains Mono', monospace;
-        font-size: .7rem;
-        color: var(--txt3);
-    }
-
-    table.dp-table {
-        width: 100%;
-        border-collapse: collapse;
-        font-size: .82rem; /* was .86 — saves column width */
-        table-layout: fixed; /* columns respect declared widths exactly */
-    }
-
-        table.dp-table thead tr {
-            background: rgba(255,255,255,.025);
-        }
-
-        table.dp-table th {
-            padding: .55rem .75rem; /* was .75 / 1.1 */
-            text-align: left;
-            font-family: 'JetBrains Mono', monospace;
-            font-size: .6rem;
-            letter-spacing: .08em;
-            text-transform: uppercase;
-            color: var(--txt3);
-            border-bottom: 1px solid var(--border);
-            white-space: nowrap;
-            font-weight: 500;
-            overflow: hidden;
-        }
-
-            /* ── Explicit column widths (must total ≤ 100%) ── */
-            table.dp-table th:nth-child(1) {
-                width: 4%;
-            }
-            /* #        */
-            table.dp-table th:nth-child(2) {
-                width: 22%;
-            }
-            /* Dept     */
-            table.dp-table th:nth-child(3) {
-                width: 18%;
-            }
-            /* Location */
-            table.dp-table th:nth-child(4) {
-                width: 16%;
-            }
-            /* Manager  */
-            table.dp-table th:nth-child(5) {
-                width: 10%;
-            }
-            /* Status   */
-            table.dp-table th:nth-child(6) {
-                width: 12%;
-            }
-            /* Added    */
-            table.dp-table th:nth-child(7) {
-                width: 18%;
-            }
-            /* Actions  */
-
-            table.dp-table th.dp-th-actions {
-                text-align: center;
-            }
-
-        table.dp-table tbody tr {
-            border-bottom: 1px solid var(--border);
-            transition: background var(--ease);
-        }
-
-            table.dp-table tbody tr:last-child {
-                border-bottom: none;
-            }
-
-            table.dp-table tbody tr:hover {
-                background: rgba(255,255,255,.025);
-            }
-
-        table.dp-table td {
-            padding: .6rem .75rem; /* was .85 / 1.1 */
-            color: var(--txt1);
-            vertical-align: middle;
-            overflow: hidden; /* clip overflowing text */
-        }
-
-    /* dept name cell */
-    .dp-td-name {
-        display: flex;
-        align-items: center;
-        gap: .45rem; /* was .65 */
-        min-width: 0; /* allows text-overflow to work inside flex */
-    }
-
-    .dp-td-avatar {
-        width: 28px;
-        height: 28px; /* was 32 */
-        background: var(--accent-dim);
-        border: 1px solid var(--accent-bdr);
-        border-radius: 5px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        flex-shrink: 0;
-        font-family: 'JetBrains Mono', monospace;
-        font-size: .65rem; /* was .72 */
-        font-weight: 500;
-        color: var(--accent);
-    }
-
-    .dp-td-name-text {
-        font-weight: 600;
-        color: var(--txt1);
-        font-size: .85rem; /* was .88 */
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        min-width: 0;
-    }
-
-    /* location cell */
-    .dp-td-location {
-        color: var(--txt2);
-        font-size: .82rem;
-        display: flex;
-        align-items: center;
-        gap: .35rem;
-        overflow: hidden;
-        white-space: nowrap;
-        text-overflow: ellipsis;
-    }
-
-        .dp-td-location svg {
-            width: 13px;
-            height: 13px;
-            stroke: var(--txt3);
-            flex-shrink: 0;
-        }
-
-    /* manager cell */
-    .dp-td-manager {
-        display: flex;
-        align-items: center;
-        gap: .35rem;
-        color: var(--txt2);
-        font-size: .82rem;
-        overflow: hidden;
-        white-space: nowrap;
-        text-overflow: ellipsis;
-    }
-
-        .dp-td-manager svg {
-            width: 13px;
-            height: 13px;
-            stroke: var(--txt3);
-            flex-shrink: 0;
-        }
-
-    /* date cell */
-    .dp-td-date {
-        font-family: 'JetBrains Mono', monospace;
-        font-size: .78rem;
-        color: var(--txt3);
-        white-space: nowrap;
-    }
-
-    /* status pill */
-    .dp-td-pill {
-        display: inline-flex;
-        align-items: center;
-        gap: .3rem;
-        background: var(--accent-dim);
-        border: 1px solid var(--accent-bdr);
-        color: var(--accent);
-        font-family: 'JetBrains Mono', monospace;
-        font-size: .6rem;
-        letter-spacing: .06em;
-        text-transform: uppercase;
-        padding: .2rem .55rem;
-        border-radius: 100px;
-        white-space: nowrap;
-    }
-
-    .dp-td-pill-dot {
-        width: 4px;
-        height: 4px;
-        border-radius: 50%;
-        background: var(--accent);
-    }
-
-    /* actions cell */
-    .dp-td-actions {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: .35rem; /* was .5 */
-    }
-
-    .dp-act-btn {
-        display: inline-flex;
-        align-items: center;
-        gap: .28rem; /* was .35 */
-        padding: .28rem .55rem; /* was .38 / .75 — btn-sm equivalent */
-        font-family: 'Space Grotesk', sans-serif;
-        font-size: .74rem; /* was .78 */
-        font-weight: 600;
-        border-radius: 5px;
-        border: 1px solid;
-        cursor: pointer;
-        text-decoration: none;
-        white-space: nowrap;
-        transition: background var(--ease), color var(--ease), box-shadow var(--ease), transform var(--ease);
-        background: transparent;
-    }
-
-        .dp-act-btn svg {
-            width: 11px;
-            height: 11px;
-            flex-shrink: 0;
-        }
-    /* was 12 */
-
-    /* edit */
-    .dp-act-edit {
-        color: #60a5fa;
-        border-color: rgba(96,165,250,.25);
-    }
-
-        .dp-act-edit:hover {
-            background: rgba(96,165,250,.1);
-            box-shadow: 0 2px 10px rgba(96,165,250,.15);
-            transform: translateY(-1px);
-        }
-
-    /* delete */
-    .dp-act-delete {
-        color: #f87171;
-        border-color: rgba(248,113,113,.25);
-    }
-
-        .dp-act-delete:hover {
-            background: rgba(248,113,113,.1);
-            box-shadow: 0 2px 10px rgba(248,113,113,.15);
-            transform: translateY(-1px);
-        }
-
-    /* ── Responsive ─────────────────────────────────── */
-    @media(max-width:1000px) {
-        .dp-layout {
-            grid-template-columns: 1fr;
-        }
-
-        .dp-form-wrap {
-            position: static;
-        }
-    }
-
-    @media(max-width:640px) {
-        .dp-root {
-            padding: 1rem .75rem 3rem;
-        }
-
-        .dp-title {
-            font-size: 1.35rem;
-        }
-
-        .dp-grid {
-            grid-template-columns: 1fr;
-        }
-
-        .dp-row {
-            grid-template-columns: 1fr;
-        }
-
-        .dp-header {
-            flex-direction: column;
-            align-items: flex-start;
-        }
-
-        .dp-search-card {
-            flex-direction: column;
-            align-items: stretch;
-        }
-
-        .dp-search-field {
-            max-width: 100%; /* allow full width on mobile */
-        }
-
-        .dp-search-actions {
-            flex-direction: row;
-        }
-
-        /* horizontally scroll table on small screens */
-        .dp-table-wrap {
-            overflow-x: auto;
-            -webkit-overflow-scrolling: touch;
-        }
-
-        table.dp-table {
-            table-layout: auto;
-        }
-            /* relax on mobile */
-
-            table.dp-table th,
-            table.dp-table td {
-                padding: .5rem .6rem;
-            }
-    }
-</style>
-
-
-<div class="dp-root">
-
-    {# Flash messages #}
-    {% if messages %}
-    {% for message in messages %}
-    <div class="dp-flash {{ message.tags }}">
-        {% if 'success' in message.tags %}
-        <svg fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round"
-                  d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-        </svg>
+  <div class="eco-page-head">
+    <div>
+      <div class="eco-eyebrow">{{ org_name|default:"EcoTrack" }} · Structure</div>
+      <h1 class="eco-page-title">Department Management</h1>
+      <p class="eco-page-subtitle">Provision divisions, assign manager credentials, and audit departmental boundaries.</p>
+    </div>
+    <div class="eco-head-actions">
+      <span class="eco-badge ok">
+        <span class="eco-badge-dot"></span>
+        {{ departments|length }} Department{{ departments|length|pluralize }}
+      </span>
+    </div>
+  </div>
+
+  <div class="dept-workspace">
+    <!-- Add Department Form -->
+    <div class="eco-card dept-sticky-form">
+      <div class="eco-card-header">
+        <div>
+          <div class="eco-card-title">Register Department</div>
+          <div class="eco-card-subtitle">Creates division and manager login</div>
+        </div>
+      </div>
+
+      <div class="eco-card-body">
+        <form method="POST" action="{% url 'department_list' %}" style="display:flex;flex-direction:column;gap:1rem;">
+          {% csrf_token %}
+
+          <div class="eco-field">
+            <label class="eco-label" for="dp-name">Department Name <em>*</em></label>
+            <input class="eco-input" type="text" id="dp-name" name="name" placeholder="e.g. Logistics, Engineering" required autocomplete="off" />
+          </div>
+
+          <div class="eco-field">
+            <label class="eco-label" for="dp-loc">Location <em>*</em></label>
+            <input class="eco-input" type="text" id="dp-loc" name="location" placeholder="e.g. Bengaluru HQ, Plant B" required autocomplete="off" />
+          </div>
+
+          <div class="eco-field">
+            <label class="eco-label" for="dp-email">Manager Email / Username <em>*</em></label>
+            <input class="eco-input" type="email" id="dp-email" name="email" placeholder="manager@company.com" required autocomplete="off" />
+          </div>
+
+          <div class="eco-field">
+            <label class="eco-label" for="dp-pass">Initial Password <em>*</em></label>
+            <input class="eco-input" type="password" id="dp-pass" name="password" placeholder="Minimum 8 characters" required autocomplete="new-password" />
+          </div>
+
+          <button type="submit" class="eco-btn eco-btn-primary" style="width:100%;margin-top:0.25rem;">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+              <path d="M8 3.5v9M3.5 8h9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+            Add Department
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Search + Directory Table -->
+    <div>
+      <form class="dept-filter-bar" method="GET" action="">
+        <div class="eco-field">
+          <label class="eco-label" for="dp-search">Search name or manager</label>
+          <input class="eco-input" type="text" id="dp-search" name="search" placeholder="e.g. Finance, john@..." value="{{ search_query|default:'' }}" autocomplete="off" />
+        </div>
+
+        <div class="eco-field">
+          <label class="eco-label" for="dp-location-filter">Filter by location</label>
+          <input class="eco-input" type="text" id="dp-location-filter" name="location" placeholder="e.g. Mumbai HQ" value="{{ location_query|default:'' }}" autocomplete="off" />
+        </div>
+
+        <div style="display:flex;gap:0.45rem;">
+          <button type="submit" class="eco-btn eco-btn-secondary">Search</button>
+          {% if search_query or location_query %}
+            <a href="{% url 'department_list' %}" class="eco-btn eco-btn-ghost">Clear</a>
+          {% endif %}
+        </div>
+      </form>
+
+      <div class="eco-card">
+        <div class="eco-card-header">
+          <div>
+            <div class="eco-card-title">Registered Departments</div>
+            <div class="eco-card-subtitle">{{ departments|length }} matching unit{{ departments|length|pluralize }}</div>
+          </div>
+        </div>
+
+        {% if departments %}
+          <div class="eco-table-scroll">
+            <table class="eco-table">
+              <thead>
+                <tr>
+                  <th>Department</th>
+                  <th>Location</th>
+                  <th>Manager</th>
+                  <th>Added</th>
+                  <th class="col-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for dept in departments %}
+                  <tr>
+                    <td>
+                      <div class="dept-name-cell">
+                        <span class="dept-avatar">{{ dept.name|slice:":2"|upper }}</span>
+                        <div>
+                          <div style="font-weight:600;">{{ dept.name }}</div>
+                          <span class="eco-badge ok" style="margin-top:0.2rem;padding:0.1rem 0.45rem;font-size:0.68rem;">Active</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td style="color:var(--text-secondary);">{{ dept.location }}</td>
+                    <td class="mono" style="font-size:0.8rem;color:var(--text-secondary);">{{ dept.managed_by.username|default:"Unassigned" }}</td>
+                    <td class="mono" style="font-size:0.78rem;color:var(--text-muted);">{{ dept.created_at|date:"d M Y" }}</td>
+                    <td>
+                      <div class="dept-actions-cell">
+                        <a href="{% url 'department_detail' dept.id %}" class="eco-btn eco-btn-ghost eco-btn-sm">Insights</a>
+                        <a href="{% url 'edit_department' dept.id %}" class="eco-icon-btn" title="Edit {{ dept.name }}">
+                          <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+                            <path d="M11.5 2.5a1.8 1.8 0 012.5 2.5L5.5 13.5 2 14.5l1-3.5 8.5-8.5z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
+                          </svg>
+                        </a>
+                        <button type="button"
+                                class="eco-icon-btn danger"
+                                title="Delete {{ dept.name }}"
+                                onclick="openDeptDeleteModal('{{ dept.name|escapejs }}', '{% url 'delete_department' dept.id %}')">
+                          <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+                            <path d="M2.5 4.5h11M6 4.5V3a1 1 0 011-1h2a1 1 0 011 1v1.5M4 4.5l.7 8.5a1 1 0 001 .9h4.6a1 1 0 001-.9l.7-8.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+                          </svg>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
         {% else %}
-        <svg fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round"
-                  d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
-        </svg>
-        {% endif %}
-        {{ message }}
-    </div>
-    {% endfor %}
-    {% endif %}
-
-    {# Page header #}
-    <div class="dp-header">
-        <div class="dp-header-left">
-            <p class="dp-eyebrow">EcoTrack &nbsp;/&nbsp; Admin</p>
-            <h1 class="dp-title">Department <span>Management</span></h1>
-            <p class="dp-subtitle">Manage all departments and their managers</p>
-        </div>
-        <div class="dp-badge">
-            <span class="dp-badge-dot"></span>
-            {{ departments|length }}&nbsp;Department{{ departments|length|pluralize }}&nbsp;Registered
-        </div>
-    </div>
-
-    {# Two-column layout #}
-    <div class="dp-layout">
-
-        {# FORM CARD #}
-        <div class="dp-form-wrap">
-            <div class="dp-card">
-
-                <div class="dp-card-head">
-                    <div class="dp-card-icon">
-                        <svg fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                        </svg>
-                    </div>
-                    <div class="dp-card-htxt">
-                        <p class="dp-card-htitle">Add Department</p>
-                        <p class="dp-card-hdesc">Register a new organisational unit</p>
-                    </div>
-                </div>
-
-                <form class="dp-form-body" method="POST" action="{% url 'department_list' %}">
-                    {% csrf_token %}
-
-                    <div class="dp-field">
-                        <label class="dp-label" for="dp-name">Department Name <em>*</em></label>
-                        <input class="dp-input" type="text" id="dp-name" name="name"
-                               placeholder="e.g. Engineering, Finance…" required autocomplete="off">
-                    </div>
-
-                    <div class="dp-field">
-                        <label class="dp-label" for="dp-loc">Location <em>*</em></label>
-                        <input class="dp-input" type="text" id="dp-loc" name="location"
-                               placeholder="e.g. Mumbai HQ, Remote – Asia" required autocomplete="off">
-                    </div>
-
-                    <div class="dp-row">
-                        <div class="dp-field">
-                            {# name="email" matches request.POST.get('email') in the view #}
-                            <label class="dp-label" for="dp-email">Manager Email / Username <em>*</em></label>
-                            <input class="dp-input" type="email" id="dp-email" name="email"
-                                   placeholder="manager@company.com" required autocomplete="off">
-                        </div>
-                        <div class="dp-field">
-                            {# name="password" matches request.POST.get('password') in the view #}
-                            <label class="dp-label" for="dp-pass">Manager Password <em>*</em></label>
-                            <input class="dp-input" type="password" id="dp-pass" name="password"
-                                   placeholder="••••••••" required autocomplete="new-password">
-                        </div>
-                    </div>
-
-                    <button type="submit" class="dp-btn">
-                        <svg fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                        </svg>
-                        Add Department
-                    </button>
-
-                </form>
+          <div class="eco-empty">
+            <div class="eco-empty-title">
+              {% if search_query or location_query %}No matching departments{% else %}No departments added yet{% endif %}
             </div>
-        </div>
-
-        {# RIGHT PANEL — search bar + table #}
-        <div class="dp-right">
-
-            {# ── Search & Filter bar ─────────────────────── #}
-            <form class="dp-search-card" method="GET" action="">
-
-                {# Search input — name or manager #}
-                <div class="dp-search-field">
-                    <label class="dp-search-label" for="dp-search">
-                        Search by name or manager
-                    </label>
-                    <input class="dp-search-input"
-                           type="text"
-                           id="dp-search"
-                           name="search"
-                           placeholder="e.g. Engineering, john…"
-                           value="{{ search_query|default:'' }}"
-                           autocomplete="off">
-                </div>
-
-                {# Location filter #}
-                <div class="dp-search-field">
-                    <label class="dp-search-label" for="dp-location-filter">
-                        Filter by location
-                    </label>
-                    <input class="dp-search-input"
-                           type="text"
-                           id="dp-location-filter"
-                           name="location"
-                           placeholder="e.g. Mumbai HQ…"
-                           value="{{ location_query|default:'' }}"
-                           autocomplete="off">
-                </div>
-
-                {# Action buttons #}
-                <div class="dp-search-actions">
-                    <button type="submit" class="dp-btn-search">
-                        <svg fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round"
-                                  d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
-                        </svg>
-                        Search
-                    </button>
-                    <a href="{% url 'department_list' %}" class="dp-btn-clear">
-                        <svg fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round"
-                                  d="M6 18L18 6M6 6l12 12" />
-                        </svg>
-                        Clear
-                    </a>
-                </div>
-
-            </form>
-
-            {# Active filter chips — shown only when a filter is applied #}
+            <p class="eco-empty-desc">
+              {% if search_query or location_query %}
+                Adjust your search or location query to see registered departments.
+              {% else %}
+                Use the registration panel to add your organization's first department and manager account.
+              {% endif %}
+            </p>
             {% if search_query or location_query %}
-            <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:-.5rem;margin-bottom:.75rem;">
-                {% if search_query %}
-                <span class="dp-filter-chip">
-                    <svg fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"
-                         style="width:10px;height:10px;">
-                        <path stroke-linecap="round" stroke-linejoin="round"
-                              d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
-                    </svg>
-                    "{{ search_query }}"
-                </span>
-                {% endif %}
-                {% if location_query %}
-                <span class="dp-filter-chip">
-                    <svg fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"
-                         style="width:10px;height:10px;">
-                        <path stroke-linecap="round" stroke-linejoin="round"
-                              d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
-                        <path stroke-linecap="round" stroke-linejoin="round"
-                              d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
-                    </svg>
-                    {{ location_query }}
-                </span>
-                {% endif %}
-            </div>
+              <a href="{% url 'department_list' %}" class="eco-btn eco-btn-secondary eco-btn-sm">Clear filters</a>
             {% endif %}
-
-            {# ── Department table ────────────────────────── #}
-            <div class="dp-table-wrap">
-
-                <div class="dp-table-head">
-                    <p class="dp-table-title">Registered Departments</p>
-                    <span class="dp-table-count">
-                        {{ departments|length }} result{{ departments|length|pluralize }}
-                    </span>
-                </div>
-
-                {% if departments %}
-                <table class="dp-table">
-                    <thead>
-                        <tr>
-                            <th>#</th>
-                            <th>Department</th>
-                            <th>Location</th>
-                            <th>Manager</th>
-                            <th>Status</th>
-                            <th>Added</th>
-                            <th class="dp-th-actions">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for dept in departments %}
-                        <tr>
-                            {# Row number #}
-                            <td>
-                                <span style="font-family:'JetBrains Mono',monospace;
-                                             font-size:.72rem;color:var(--txt3);">
-                                    {{ forloop.counter }}
-                                </span>
-                            </td>
-
-                            {# Department name with avatar #}
-                            <td>
-                                <div class="dp-td-name">
-                                    <div class="dp-td-avatar">
-                                        {{ dept.name|slice:":2"|upper }}
-                                    </div>
-                                    <span class="dp-td-name-text">{{ dept.name }}</span>
-                                </div>
-                            </td>
-
-                            {# Location #}
-                            <td>
-                                <div class="dp-td-location">
-                                    <svg fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round"
-                                              d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
-                                        <path stroke-linecap="round" stroke-linejoin="round"
-                                              d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
-                                    </svg>
-                                    {{ dept.location }}
-                                </div>
-                            </td>
-
-                            {# Manager #}
-                            <td>
-                                <div class="dp-td-manager">
-                                    <svg fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round"
-                                              d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
-                                    </svg>
-                                    {{ dept.managed_by.username }}
-                                </div>
-                            </td>
-
-                            {# Status #}
-                            <td>
-                                <span class="dp-td-pill">
-                                    <span class="dp-td-pill-dot"></span>Active
-                                </span>
-                            </td>
-
-                            {# Date #}
-                            <td>
-                                <span class="dp-td-date">
-                                    {{ dept.created_at|date:"d M Y" }}
-                                </span>
-                            </td>
-
-                            {# Actions #}
-                            <td>
-                                <div class="dp-td-actions">
-
-                                    {# Edit button #}
-                                    <a href="{% url 'edit_department' dept.id %}"
-                                       class="dp-act-btn dp-act-edit">
-                                        <svg fill="none" viewBox="0 0 24 24"
-                                             stroke-width="2" stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round"
-                                                  d="M16.862 4.487l1.687-1.688a1.875 1.875 0
-                                                     112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897
-                                                     1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z" />
-                                            <path stroke-linecap="round" stroke-linejoin="round"
-                                                  d="M19.5 7.125L18 8.625" />
-                                        </svg>
-                                        Edit
-                                    </a>
-
-                                    {# Delete button — POST form wrapped in a tiny inline form #}
-                                    <form method="POST"
-                                          action="{% url 'delete_department' dept.id %}"
-                                          style="display:inline;"
-                                          onsubmit="return confirm('Delete {{ dept.name }}? This cannot be undone.');">
-                                        {% csrf_token %}
-                                        <button type="submit" class="dp-act-btn dp-act-delete">
-                                            <svg fill="none" viewBox="0 0 24 24"
-                                                 stroke-width="2" stroke="currentColor">
-                                                <path stroke-linecap="round" stroke-linejoin="round"
-                                                      d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107
-                                                         1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0
-                                                         01-2.244 2.077H8.084a2.25 2.25 0
-                                                         01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108
-                                                         0 00-3.478-.397m-12 .562c.34-.059.68-.114
-                                                         1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5
-                                                         0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964
-                                                         51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09
-                                                         2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
-                                            </svg>
-                                            Delete
-                                        </button>
-                                    </form>
-
-                                </div>
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-
-                {% else %}
-                {# Empty state inside the table wrapper #}
-                <div class="dp-empty">
-                    <div class="dp-empty-ring">
-                        <svg fill="none" viewBox="0 0 24 24" stroke-width="1.4" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round"
-                                  d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5
-                                     3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125
-                                     1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21" />
-                        </svg>
-                    </div>
-                    {% if search_query or location_query %}
-                    <p class="dp-empty-title">No results found</p>
-                    <p class="dp-empty-desc">
-                        No departments match your search. Try different keywords
-                        or <a href="{% url 'department_list' %}"
-                              style="color:var(--accent);text-decoration:none;">clear the filter</a>.
-                    </p>
-                    {% else %}
-                    <p class="dp-empty-title">No departments available</p>
-                    <p class="dp-empty-desc">
-                        No departments have been added yet. Use the form on the
-                        left to register your first department.
-                    </p>
-                    {% endif %}
-                </div>
-                {% endif %}
-
-            </div>{# /dp-table-wrap #}
-
-        </div>{# /dp-right #}
-
+          </div>
+        {% endif %}
+      </div>
     </div>
-</div>
+  </div>
 
-{% endblock %}s
+  <!-- Clean Delete Confirmation Modal -->
+  <div class="eco-modal-backdrop" id="deptDeleteModal">
+    <div class="eco-modal">
+      <div class="eco-modal-head">
+        <span style="font-family:var(--font-display);font-weight:600;color:var(--text-primary);">Delete Department</span>
+        <button type="button" class="eco-icon-btn" onclick="closeDeptDeleteModal()" aria-label="Close">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+            <path d="M2 2l8 8M10 2L2 10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+      <div class="eco-modal-body">
+        <p style="margin:0;color:var(--text-secondary);font-size:0.9rem;line-height:1.6;">
+          Are you sure you want to permanently remove <strong id="deptDeleteName" style="color:var(--text-primary);"></strong>?
+          This also deletes its manager login and associated emission records.
+        </p>
+      </div>
+      <form id="deptDeleteForm" method="POST">
+        {% csrf_token %}
+        <div class="eco-modal-foot">
+          <button type="button" class="eco-btn eco-btn-ghost eco-btn-sm" onclick="closeDeptDeleteModal()">Cancel</button>
+          <button type="submit" class="eco-btn eco-btn-danger-solid eco-btn-sm">Delete Department</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  function openDeptDeleteModal(name, actionUrl) {
+    document.getElementById('deptDeleteName').textContent = name;
+    document.getElementById('deptDeleteForm').action = actionUrl;
+    document.getElementById('deptDeleteModal').classList.add('open');
+  }
+  function closeDeptDeleteModal() {
+    document.getElementById('deptDeleteModal').classList.remove('open');
+  }
+  document.getElementById('deptDeleteModal').addEventListener('click', function (e) {
+    if (e.target === this) closeDeptDeleteModal();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeDeptDeleteModal();
+  });
+</script>
+{% endblock %}

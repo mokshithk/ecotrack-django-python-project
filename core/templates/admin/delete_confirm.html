@@ -1,20 +1,31 @@
-{% extends 'core/base.html' %}
+{% extends 'admin/base_admin.html' %}
+
+{% block page_title %}Confirm Deletion{% endblock %}
+{% block breadcrumb %}Departments / Delete{% endblock %}
+{% block nav_departments %}active{% endblock %}
 
 {% block content %}
-<div class="container mt-5">
-    <div class="card bg-dark text-white border-danger">
-        <div class="card-body text-center">
-            <h2 class="text-danger">Confirm Deletion</h2>
-            <p class="lead">Are you sure you want to delete <strong>{{ dept.name }}</strong>?</p>
-            <div class="alert alert-warning border-warning bg-transparent text-warning">
-                <strong>Warning:</strong> This will also delete the manager account ({{ dept.managed_by.username }}) and all associated emission logs.
-            </div>
-            <form method="POST">
-                {% csrf_token %}
-                <button type="submit" class="btn btn-danger px-4">Yes, Delete Everything</button>
-                <a href="{% url 'department_list' %}" class="btn btn-secondary px-4">Cancel</a>
-            </form>
-        </div>
+<div style="max-width:520px;margin:2rem auto;">
+  <div class="eco-card">
+    <div class="eco-card-header">
+      <div>
+        <div class="eco-card-title" style="color:var(--status-danger);">Confirm Department Deletion</div>
+        <div class="eco-card-subtitle">Permanent action · cannot be undone</div>
+      </div>
     </div>
+    <div class="eco-card-body">
+      <p style="margin:0 0 1rem;color:var(--text-secondary);font-size:0.9rem;">
+        You are about to delete <strong style="color:var(--text-primary);">{{ dept.name }}</strong>.
+      </p>
+      <div class="eco-alert error" style="margin-bottom:1.25rem;">
+        This will also remove manager account <strong style="margin:0 0.25rem;">{{ dept.managed_by.username|default:"N/A" }}</strong> and all associated activity logs.
+      </div>
+      <form method="POST" style="display:flex;justify-content:flex-end;gap:0.65rem;">
+        {% csrf_token %}
+        <a href="{% url 'department_list' %}" class="eco-btn eco-btn-ghost">Cancel</a>
+        <button type="submit" class="eco-btn eco-btn-danger-solid">Delete Everything</button>
+      </form>
+    </div>
+  </div>
 </div>
 {% endblock %}
