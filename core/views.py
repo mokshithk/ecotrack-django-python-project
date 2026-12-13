@@ -202,17 +202,17 @@ def dashboard(request):
         limit_pct_raw    = (current_month_kg / limit_kg) * 100
         limit_percentage = min(round(limit_pct_raw, 1), 100)
         limit_bar_width  = f"{limit_percentage}%"
-        limit_bar_color  = '#ff4444' if limit_pct_raw >= 90 else (
-                           '#ffaa00' if limit_pct_raw >= 70 else '#39ff14')
-        limit_text_color = ('var(--danger)' if limit_pct_raw >= 90 else
-                            '#ffaa00'       if limit_pct_raw >= 70 else 'var(--accent)')
+        limit_bar_color  = '#f87171' if limit_pct_raw >= 90 else (
+                           '#fbbf24' if limit_pct_raw >= 70 else '#34d399')
+        limit_text_color = ('var(--status-danger)' if limit_pct_raw >= 90 else
+                            'var(--status-warn)'   if limit_pct_raw >= 70 else 'var(--accent)')
         show_limit_warning = limit_pct_raw >= 90
         limit_t = round(active_goal.target_kg / 1000, 1)
         carbon_limit_label = f"{limit_t} tCO₂ goal · {active_goal.title}"
     else:
         limit_percentage   = 0
         limit_bar_width    = '0%'
-        limit_bar_color    = '#39ff14'
+        limit_bar_color    = '#34d399'
         limit_text_color   = 'var(--accent)'
         show_limit_warning = False
         carbon_limit_label = 'No goal set'
