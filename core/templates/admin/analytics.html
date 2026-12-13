@@ -4,694 +4,369 @@
 {% block breadcrumb %}Analytics{% endblock %}
 {% block nav_analytics %}active{% endblock %}
 
-{# ── Extra CSS for this page only ───────────────────────────────── #}
 {% block extra_head %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 <style>
-    /* ── Stat row ─────────────────────────────────────── */
-    .stat-row {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-        gap: 1rem;
-        margin-bottom: 2rem;
+  .analytics-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .analytics-full {
+    grid-column: 1 / -1;
+  }
+
+  .chart-canvas-box {
+    position: relative;
+    height: 250px;
+    width: 100%;
+  }
+
+  .chart-canvas-doughnut {
+    position: relative;
+    height: 265px;
+    max-width: 340px;
+    margin: 0 auto;
+  }
+
+  @media (max-width: 900px) {
+    .analytics-grid {
+      grid-template-columns: 1fr;
     }
-
-    .stat-card {
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: var(--radius-lg);
-        padding: 1.25rem 1.5rem;
-        position: relative;
-        overflow: hidden;
-        transition: border-color 0.2s;
-    }
-
-        .stat-card::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 2px;
-            background: linear-gradient(90deg, var(--accent), transparent 70%);
-            opacity: 0.6;
-        }
-
-        .stat-card:hover {
-            border-color: var(--border-2);
-        }
-
-    .stat-label {
-        font-family: var(--font-mono);
-        font-size: 0.6rem;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-        color: var(--text-3);
-        margin-bottom: 0.4rem;
-    }
-
-    .stat-value {
-        font-family: var(--font-mono);
-        font-size: 1.7rem;
-        font-weight: 700;
-        color: var(--accent);
-        line-height: 1;
-    }
-
-    .stat-sub {
-        font-size: 0.72rem;
-        color: var(--text-2);
-        margin-top: 0.35rem;
-    }
-
-    /* ── Chart cards ──────────────────────────────────── */
-    .charts-grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 1.25rem;
-        margin-bottom: 1.25rem;
-    }
-
-    .chart-full {
-        grid-column: 1 / -1;
-    }
-
-    .chart-card {
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: var(--radius-lg);
-        padding: 1.5rem;
-        position: relative;
-    }
-
-    .chart-card-header {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        margin-bottom: 1.25rem;
-        gap: 1rem;
-    }
-
-    .chart-title {
-        font-family: var(--font-mono);
-        font-size: 0.75rem;
-        font-weight: 600;
-        letter-spacing: 0.04em;
-        color: var(--text);
-        text-transform: uppercase;
-    }
-
-    .chart-subtitle {
-        font-size: 0.7rem;
-        color: var(--text-2);
-        margin-top: 0.2rem;
-    }
-
-    .chart-badge {
-        font-family: var(--font-mono);
-        font-size: 0.58rem;
-        font-weight: 600;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        padding: 0.2rem 0.55rem;
-        border-radius: 20px;
-        background: var(--accent-dim);
-        color: var(--accent);
-        border: 1px solid rgba(57,255,20,0.2);
-        white-space: nowrap;
-        flex-shrink: 0;
-    }
-
-    .chart-wrap {
-        position: relative;
-    }
-
-    /* Doughnut: constrain to a square so it stays circular */
-    .chart-wrap-doughnut {
-        max-width: 280px;
-        margin: 0 auto;
-    }
-
-    /* ── Empty state ──────────────────────────────────── */
-    .empty-state {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 0.75rem;
-        padding: 3rem 1.5rem;
-        text-align: center;
-    }
-
-    .empty-icon {
-        width: 48px;
-        height: 48px;
-        background: var(--surface-2);
-        border: 1px solid var(--border);
-        border-radius: var(--radius-lg);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: var(--text-3);
-    }
-
-    .empty-title {
-        font-family: var(--font-mono);
-        font-size: 0.8rem;
-        color: var(--text-2);
-    }
-
-    .empty-desc {
-        font-size: 0.72rem;
-        color: var(--text-3);
-        max-width: 280px;
-    }
-
-    /* ── Page header ──────────────────────────────────── */
-    .page-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        margin-bottom: 1.75rem;
-        flex-wrap: wrap;
-        gap: 1rem;
-    }
-
-    .page-heading {
-        font-family: var(--font-mono);
-        font-size: 1.1rem;
-        font-weight: 700;
-        color: var(--text);
-    }
-
-        .page-heading span {
-            color: var(--accent);
-        }
-
-    .page-meta {
-        font-size: 0.72rem;
-        color: var(--text-2);
-        margin-top: 0.25rem;
-    }
-
-    /* ── Strategic Report card ────────────────────────────────── */
-    .intel-card {
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: var(--radius-lg);
-        margin-bottom: 2rem;
-        position: relative;
-        overflow: hidden;
-    }
-
-        .intel-card::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 2px;
-            background: linear-gradient(90deg, var(--accent), transparent 70%);
-        }
-
-    .intel-card-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 1rem;
-        padding: 1.1rem 1.5rem 0;
-    }
-
-    .intel-card-title {
-        font-family: var(--font-mono);
-        font-size: 0.75rem;
-        font-weight: 600;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
-        color: var(--text);
-        display: flex;
-        align-items: center;
-        gap: 0.6rem;
-    }
-
-        .intel-card-title svg {
-            color: var(--accent);
-            flex-shrink: 0;
-        }
-
-    .intel-refresh-btn {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.4rem;
-        font-family: var(--font-mono);
-        font-size: 0.65rem;
-        font-weight: 600;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: var(--text-2);
-        text-decoration: none;
-        padding: 0.3rem 0.75rem;
-        border: 1px solid var(--border);
-        border-radius: var(--radius);
-        background: var(--surface-2);
-        transition: border-color 0.2s, color 0.2s;
-        white-space: nowrap;
-    }
-
-        .intel-refresh-btn:hover {
-            border-color: var(--border-2);
-            color: var(--accent);
-        }
-
-        .intel-refresh-btn svg {
-            flex-shrink: 0;
-        }
-
-    .intel-card-divider {
-        height: 1px;
-        background: var(--border);
-        margin: 0.9rem 1.5rem 0;
-        opacity: 0.5;
-    }
-
-    .intel-card-body {
-        padding: 1.25rem 1.5rem 1.5rem;
-    }
-
-    .intel-report-text {
-        font-family: var(--font-mono);
-        font-size: 0.72rem;
-        line-height: 1.85;
-        color: var(--text-2);
-        white-space: pre-wrap;
-        word-break: break-word;
-    }
-
-        .intel-report-text br {
-            display: block;
-            content: '';
-            margin-bottom: 0.1rem;
-        }
-
-    .intel-empty {
-        font-family: var(--font-mono);
-        font-size: 0.72rem;
-        color: var(--text-3);
-        font-style: italic;
-        padding: 0.5rem 0;
-    }
-
-    /* Responsive */
-    @media (max-width: 768px) {
-        .charts-grid {
-            grid-template-columns: 1fr;
-        }
-
-        .chart-full {
-            grid-column: 1;
-        }
-    }
+  }
 </style>
 {% endblock %}
 
-
 {% block content %}
 
-{# ── Page header ───────────────────────────────────────────────── #}
-<div class="page-header">
+  <div class="eco-page-head">
     <div>
-        <h1 class="page-heading">Global <span>Analytics</span></h1>
-        <p class="page-meta">Organisation-wide emissions overview · {{ org_name }}</p>
+      <div class="eco-eyebrow">{{ org_name|default:"EcoTrack" }} · Global Analytics</div>
+      <h1 class="eco-page-title">Organization Emissions Analytics</h1>
+      <p class="eco-page-subtitle">Department league rankings, source breakdown, and strategic executive guidance.</p>
     </div>
+
     {% if has_data %}
-    <a href="{% url 'export_csv' %}" class="btn btn-sm"
-       style="background:var(--surface-2);border:1px solid var(--border-2);
-              color:var(--text-2);font-family:var(--font-mono);font-size:0.7rem;
-              letter-spacing:0.06em;padding:0.45rem 1rem;border-radius:var(--radius);
-              text-decoration:none;display:inline-flex;align-items:center;gap:0.5rem;">
-        <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
-            <path d="M2 9.5v1.5a1 1 0 001 1h7a1 1 0 001-1V9.5M6.5 1v7M4 6l2.5 2.5L9 6"
-                  stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
-        Export CSV
-    </a>
+      <div class="eco-head-actions">
+        <a href="{% url 'export_csv' %}" class="eco-btn eco-btn-secondary eco-btn-sm">
+          <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
+            <path d="M2.5 9.5v2a1 1 0 001 1h7a1 1 0 001-1v-2M7 2v7M4.5 6.5L7 9l2.5-2.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          Export CSV
+        </a>
+      </div>
     {% endif %}
-</div>
+  </div>
 
+  <!-- Summary Stat Row -->
+  <section class="eco-stat-grid">
+    <div class="eco-stat">
+      <div class="eco-stat-top">
+        <span class="eco-stat-label">Cumulative Emissions</span>
+      </div>
+      <div class="eco-stat-value">{{ total_org_emissions }}<span class="eco-stat-unit">kg CO₂</span></div>
+      <div class="eco-stat-meta">Across all registered departments</div>
+    </div>
 
-{# ── Stat row ──────────────────────────────────────────────────── #}
-<div class="stat-row">
-    <div class="stat-card">
-        <div class="stat-label">Total Emissions</div>
-        <div class="stat-value" id="statTotalEmissions">{{ total_org_emissions }}</div>
-        <div class="stat-sub">kg CO₂ across all departments</div>
+    <div class="eco-stat">
+      <div class="eco-stat-top">
+        <span class="eco-stat-label">Departments Tracked</span>
+      </div>
+      <div class="eco-stat-value">{{ total_departments }}</div>
+      <div class="eco-stat-meta">Active organizational units</div>
     </div>
-    <div class="stat-card">
-        <div class="stat-label">Departments</div>
-        <div class="stat-value" style="color:var(--text);">{{ total_departments }}</div>
-        <div class="stat-sub">tracked in your organisation</div>
+
+    <div class="eco-stat">
+      <div class="eco-stat-top">
+        <span class="eco-stat-label">Activity Entries</span>
+      </div>
+      <div class="eco-stat-value">{{ total_logs }}</div>
+      <div class="eco-stat-meta">Audited consumption records</div>
     </div>
-    <div class="stat-card">
-        <div class="stat-label">Activity Logs</div>
-        <div class="stat-value" style="color:var(--text);">{{ total_logs }}</div>
-        <div class="stat-sub">total entries recorded</div>
+
+    <div class="eco-stat">
+      <div class="eco-stat-top">
+        <span class="eco-stat-label">Highest Emitter</span>
+      </div>
+      <div class="eco-stat-value" style="font-size:1.35rem;color:var(--status-warn);">
+        {% if top_dept != "—" %}{{ top_dept }}{% else %}—{% endif %}
+      </div>
+      <div class="eco-stat-meta">
+        {% if top_dept != "—" %}{{ top_dept_val }} kg CO₂ all time{% else %}No records logged yet{% endif %}
+      </div>
     </div>
-    <div class="stat-card">
-        <div class="stat-label">Top Emitter</div>
-        <div class="stat-value" style="font-size:1.1rem;color:var(--warning);word-break:break-word;">
-            {% if top_dept != "—" %}{{ top_dept }}{% else %}—{% endif %}
+  </section>
+
+  {% if has_data %}
+
+    <section class="analytics-grid">
+      <!-- Department League Table Chart -->
+      <div class="eco-card analytics-full">
+        <div class="eco-card-header">
+          <div>
+            <div class="eco-card-title">Emissions by Department</div>
+            <div class="eco-card-subtitle">All-time league comparison ranked by total kg CO₂</div>
+          </div>
+          <span class="eco-badge">Comparison</span>
         </div>
-        <div class="stat-sub">
-            {% if top_dept != "—" %}{{ top_dept_val }} kg CO₂{% else %}No data yet{% endif %}
-        </div>
-    </div>
-</div>
-
-{# ── Charts ────────────────────────────────────────────────────── #}
-{% if has_data %}
-
-<div class="charts-grid">
-
-    {# — Chart 1: Horizontal Bar — Emissions by Department — #}
-    <div class="chart-card chart-full">
-        <div class="chart-card-header">
-            <div>
-                <div class="chart-title">Emissions by Department</div>
-                <div class="chart-subtitle">League table — total kg CO₂ per department (all time)</div>
-            </div>
-            <span class="chart-badge">Bar Chart</span>
-        </div>
-        <div class="chart-wrap">
+        <div class="eco-card-body">
+          <div id="deptChartWrap" style="position:relative;width:100%;height:200px;">
             <canvas id="deptChart"></canvas>
+          </div>
         </div>
-    </div>
+      </div>
 
-    {# — Chart 2: Doughnut — Emissions by Category — #}
-    <div class="chart-card">
-        <div class="chart-card-header">
-            <div>
-                <div class="chart-title">Emissions by Category</div>
-                <div class="chart-subtitle">Proportional breakdown across all time</div>
-            </div>
-            <span class="chart-badge">Doughnut</span>
+      <!-- Category Distribution -->
+      <div class="eco-card">
+        <div class="eco-card-header">
+          <div>
+            <div class="eco-card-title">Emissions by Source</div>
+            <div class="eco-card-subtitle">Proportional footprint by resource category</div>
+          </div>
+          <span class="eco-badge">Mix</span>
         </div>
-        <div class="chart-wrap chart-wrap-doughnut">
+        <div class="eco-card-body">
+          <div class="chart-canvas-doughnut">
             <canvas id="catChart"></canvas>
+          </div>
         </div>
-    </div>
+      </div>
 
-    {# — Chart 3: Line — 6-Month Trend — #}
-    <div class="chart-card">
-        <div class="chart-card-header">
-            <div>
-                <div class="chart-title">6-Month Trend</div>
-                <div class="chart-subtitle">Organisation-wide total emissions per month</div>
-            </div>
-            <span class="chart-badge">Line Chart</span>
+      <!-- 6-Month Trend + Scrubber -->
+      <div class="eco-card">
+        <div class="eco-card-header">
+          <div>
+            <div class="eco-card-title">6-Month Trajectory</div>
+            <div class="eco-card-subtitle">Monthly aggregate output across the organization</div>
+          </div>
+          <span class="eco-badge ok">Trend</span>
         </div>
-        <div class="chart-wrap">
+        <div class="eco-card-body">
+          <div class="chart-canvas-box">
             <canvas id="trendChart"></canvas>
+          </div>
+          <div id="adminTrendScrubber" class="eco-scrubber"></div>
         </div>
-    </div>
+      </div>
+    </section>
 
-</div>
-
-{# ── System Intelligence: Strategic Report ─────────────────────── #}
-<div class="intel-card">
-    <div class="intel-card-header">
-        <div class="intel-card-title">
-            {# Terminal / circuit icon — no AI/Gemini branding #}
-            <svg width="15" height="15" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <rect x="1" y="1" width="13" height="13" rx="2" stroke="currentColor" stroke-width="1.2" />
-                <path d="M4 5l2 2-2 2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" />
-                <path d="M8 9h3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" />
-            </svg>
-            System Intelligence: Strategic Report
+    <!-- Strategic Report -->
+    <section class="eco-card">
+      <div class="eco-card-header">
+        <div>
+          <div class="eco-card-title">Strategic Sustainability Report</div>
+          <div class="eco-card-subtitle">Automated executive brief derived from live organizational telemetry</div>
         </div>
-        <a href="{{ refresh_url }}" class="intel-refresh-btn" title="Regenerate report">
-            <svg width="11" height="11" viewBox="0 0 11 11" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M9.5 2A5 5 0 1 0 10 5.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
-                <path d="M10 2H7.5V4.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-            Refresh
+        <a href="{{ refresh_url }}" class="eco-btn eco-btn-secondary eco-btn-sm" title="Regenerate strategic brief">
+          <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
+            <path d="M11.5 3.5A5.5 5.5 0 1012.5 7M12 2v3H9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          Refresh Brief
         </a>
-    </div>
-    <div class="intel-card-divider"></div>
-    <div class="intel-card-body">
+      </div>
+
+      <div class="eco-card-body">
         {% if strategic_report %}
-        <div class="intel-report-text">{{ strategic_report|linebreaksbr }}</div>
+          <div class="eco-report" data-format-report data-raw-report="{{ strategic_report|escape }}">{{ strategic_report|linebreaksbr }}</div>
         {% else %}
-        <div class="intel-empty">No report available. Click Refresh to generate a strategic analysis.</div>
+          <div class="eco-empty" style="padding:2rem 1rem;">
+            <div class="eco-empty-title">No report generated</div>
+            <p class="eco-empty-desc" style="margin-bottom:0;">Select Refresh Brief to analyze current emission telemetry.</p>
+          </div>
         {% endif %}
+      </div>
+    </section>
+
+  {% else %}
+    <div class="eco-card">
+      <div class="eco-empty">
+        <div class="eco-empty-title">No emissions data available</div>
+        <p class="eco-empty-desc">Department analytics and category distributions appear automatically once branch managers log activity data.</p>
+        <a href="{% url 'department_list' %}" class="eco-btn eco-btn-primary eco-btn-sm">Manage Departments</a>
+      </div>
     </div>
-</div>
+  {% endif %}
 
-{% else %}
-
-
-<div class="chart-card">
-    <div class="empty-state">
-        <div class="empty-icon">
-            <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
-                <path d="M3 18 L7 12 L11 15 L15 8 L19 11" stroke="currentColor"
-                      stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-                <path d="M3 19h16" stroke="currentColor" stroke-width="1" stroke-linecap="round" opacity=".4" />
-            </svg>
-        </div>
-        <div class="empty-title">No data to display yet</div>
-        <div class="empty-desc">
-            Once department managers log activity data, your charts will appear here automatically.
-        </div>
-        <a href="{% url 'department_list' %}"
-           style="font-family:var(--font-mono);font-size:0.7rem;color:var(--accent);
-                  text-decoration:none;border-bottom:1px solid rgba(57,255,20,0.3);
-                  padding-bottom:1px;">
-            Manage Departments →
-        </a>
-    </div>
-</div>
-
-{% endif %}
 {% endblock %}
 
-
-{# ── Chart.js initialisation ───────────────────────────────────── #}
 {% block extra_scripts %}
 {% if has_data %}
 <script>
-(function () {
+  (function () {
     'use strict';
+    var deptLabels = {{ dept_labels|safe }};
+    var deptData = {{ dept_data|safe }};
+    var catLabels = {{ cat_labels|safe }};
+    var catData = {{ cat_data|safe }};
+    var trendLabels = {{ trend_labels|safe }};
+    var trendData = {{ trend_data|safe }};
 
-    /* ── Data from Django ──────────────────────────────────────── */
-    const deptLabels  = {{ dept_labels|safe }};
-    const deptData    = {{ dept_data|safe }};
-    const catLabels   = {{ cat_labels|safe }};
-    const catData     = {{ cat_data|safe }};
-    const trendLabels = {{ trend_labels|safe }};
-    const trendData   = {{ trend_data|safe }};
+    var PALETTE = ['#34d399', '#38bdf8', '#f59e0b', '#fb7185', '#a78bfa'];
 
-    /* ── Design tokens ─────────────────────────────────────────── */
-    const ACCENT      = '#39ff14';
-    const ACCENT_DIM  = 'rgba(57,255,20,0.12)';
-    const ACCENT_GLOW = 'rgba(57,255,20,0.4)';
-    const SURFACE     = '#141414';
-    const TEXT_2      = '#808080';
-    const TEXT_3      = '#404040';
+    Chart.defaults.color = '#94a3b8';
+    Chart.defaults.font.family = "'Inter', sans-serif";
+    Chart.defaults.font.size = 12;
 
-    /* Palette for doughnut slices */
-    const PALETTE = [
-        '#39ff14',          /* Electricity — neon green */
-        '#00cfff',          /* Water       — cyan       */
-        '#ffaa00',          /* Petrol      — amber      */
-        '#ff6b35',          /* Diesel      — orange     */
-        '#bf5fff',          /* Travel      — purple     */
-    ];
-
-    /* ── Shared Chart.js defaults ──────────────────────────────── */
-    Chart.defaults.color          = TEXT_2;
-    Chart.defaults.font.family    = "'IBM Plex Mono', monospace";
-    Chart.defaults.font.size      = 11;
-
-    const gridOpts = {
-        color: 'rgba(255,255,255,0.04)',
-        drawBorder: false,
+    var tooltipOpts = {
+      backgroundColor: '#171d26',
+      borderColor: 'rgba(255,255,255,0.12)',
+      borderWidth: 1,
+      titleColor: '#f1f5f9',
+      bodyColor: '#94a3b8',
+      padding: 10,
+      cornerRadius: 8,
+      callbacks: {
+        label: function (ctx) { return ' ' + ctx.formattedValue + ' kg CO₂'; }
+      }
     };
 
-    const tooltipOpts = {
-        backgroundColor: SURFACE,
-        borderColor: 'rgba(255,255,255,0.08)',
-        borderWidth: 1,
-        titleColor: '#e8e8e8',
-        bodyColor: TEXT_2,
-        padding: 10,
-        cornerRadius: 6,
-        callbacks: {
-            label: ctx => ` ${ctx.formattedValue} kg CO₂`,
+    var deptCanvas = document.getElementById('deptChart');
+    if (deptCanvas && deptLabels.length) {
+      document.getElementById('deptChartWrap').style.height = Math.max(180, deptLabels.length * 46) + 'px';
+      new Chart(deptCanvas.getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: deptLabels,
+          datasets: [{
+            label: 'Total Emissions (kg CO₂)',
+            data: deptData,
+            backgroundColor: 'rgba(52, 211, 153, 0.25)',
+            borderColor: '#34d399',
+            borderWidth: 1.5,
+            borderRadius: 6,
+            hoverBackgroundColor: 'rgba(52, 211, 153, 0.42)'
+          }]
         },
-    };
-
-    /* ── Guard: skip rendering if canvas missing ───────────────── */
-    function getCtx(id) {
-        const el = document.getElementById(id);
-        return el ? el.getContext('2d') : null;
-    }
-
-    /* ══════════════════════════════════════════════════════════════
-       CHART 1 — Horizontal Bar: Emissions by Department
-    ══════════════════════════════════════════════════════════════ */
-    const deptCtx = getCtx('deptChart');
-    if (deptCtx && deptLabels.length > 0) {
-        /* Dynamic height: 52px per department row, min 160px */
-        deptCtx.canvas.parentElement.style.height =
-            Math.max(160, deptLabels.length * 52) + 'px';
-
-        new Chart(deptCtx, {
-            type: 'bar',
-            data: {
-                labels: deptLabels,
-                datasets: [{
-                    label: 'Total Emissions (kg CO₂)',
-                    data: deptData,
-                    backgroundColor: ACCENT_DIM,
-                    borderColor: ACCENT,
-                    borderWidth: 1.5,
-                    borderRadius: 4,
-                    hoverBackgroundColor: 'rgba(57,255,20,0.22)',
-                }],
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false }, tooltip: tooltipOpts },
+          scales: {
+            x: {
+              grid: { color: 'rgba(255,255,255,0.04)' },
+              ticks: { color: '#64748b', font: { family: "'JetBrains Mono', monospace", size: 11 } },
+              border: { display: false }
             },
-            options: {
-                indexAxis: 'y',
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: { display: false },
-                    tooltip: tooltipOpts,
-                },
-                scales: {
-                    x: {
-                        grid: gridOpts,
-                        ticks: { color: TEXT_3 },
-                    },
-                    y: {
-                        grid: { display: false },
-                        ticks: { color: TEXT_2 },
-                    },
-                },
-            },
-        });
-    }
-
-    /* ══════════════════════════════════════════════════════════════
-       CHART 2 — Doughnut: Emissions by Category
-    ══════════════════════════════════════════════════════════════ */
-    const catCtx = getCtx('catChart');
-    if (catCtx) {
-        /* Only show slices that have a non-zero value */
-        const filteredLabels = [];
-        const filteredData   = [];
-        const filteredColors = [];
-        catLabels.forEach((lbl, i) => {
-            if (catData[i] > 0) {
-                filteredLabels.push(lbl);
-                filteredData.push(catData[i]);
-                filteredColors.push(PALETTE[i] || '#888');
+            y: {
+              grid: { display: false },
+              ticks: { color: '#e2e8f0', font: { size: 12, weight: '500' } },
+              border: { display: false }
             }
-        });
-
-        if (filteredData.length === 0) {
-            /* All categories are zero — show a ghost ring */
-            filteredLabels.push('No data');
-            filteredData.push(1);
-            filteredColors.push(TEXT_3);
+          }
         }
-
-        new Chart(catCtx, {
-            type: 'doughnut',
-            data: {
-                labels: filteredLabels,
-                datasets: [{
-                    data: filteredData,
-                    backgroundColor: filteredColors.map(c => c + '33'),  /* 20% alpha fill */
-                    borderColor: filteredColors,
-                    borderWidth: 2,
-                    hoverOffset: 8,
-                }],
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: true,
-                cutout: '68%',
-                plugins: {
-                    legend: {
-                        position: 'bottom',
-                        labels: {
-                            padding: 14,
-                            boxWidth: 10,
-                            boxHeight: 10,
-                            color: TEXT_2,
-                        },
-                    },
-                    tooltip: {
-                        ...tooltipOpts,
-                        callbacks: {
-                            label: ctx => ` ${ctx.label}: ${ctx.formattedValue} kg CO₂`,
-                        },
-                    },
-                },
-            },
-        });
+      });
     }
 
-    /* ══════════════════════════════════════════════════════════════
-       CHART 3 — Line: 6-Month Trend
-    ══════════════════════════════════════════════════════════════ */
-    const trendCtx = getCtx('trendChart');
-    if (trendCtx) {
-        /* Build gradient fill */
-        const grad = trendCtx.createLinearGradient(0, 0, 0, 240);
-        grad.addColorStop(0,   ACCENT_GLOW);
-        grad.addColorStop(1,   'rgba(57,255,20,0)');
-
-        new Chart(trendCtx, {
-            type: 'line',
-            data: {
-                labels: trendLabels,
-                datasets: [{
-                    label: 'Monthly Emissions (kg CO₂)',
-                    data: trendData,
-                    borderColor: ACCENT,
-                    borderWidth: 2,
-                    pointBackgroundColor: ACCENT,
-                    pointRadius: 4,
-                    pointHoverRadius: 6,
-                    fill: true,
-                    backgroundColor: grad,
-                    tension: 0.35,
-                }],
+    var catCanvas = document.getElementById('catChart');
+    if (catCanvas) {
+      var fLabels = [];
+      var fData = [];
+      var fColors = [];
+      catLabels.forEach(function (lbl, idx) {
+        if (catData[idx] > 0) {
+          fLabels.push(lbl);
+          fData.push(catData[idx]);
+          fColors.push(PALETTE[idx] || '#64748b');
+        }
+      });
+      if (!fData.length) {
+        fLabels = ['No Data'];
+        fData = [1];
+        fColors = ['#334155'];
+      }
+      new Chart(catCanvas.getContext('2d'), {
+        type: 'doughnut',
+        data: {
+          labels: fLabels,
+          datasets: [{
+            data: fData,
+            backgroundColor: fColors,
+            borderColor: '#12171e',
+            borderWidth: 3,
+            hoverOffset: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '66%',
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: { padding: 14, boxWidth: 10, boxHeight: 10, color: '#cbd5e1', usePointStyle: true }
             },
-            options: {
-                responsive: true,
-                maintainAspectRatio: true,
-                plugins: {
-                    legend: { display: false },
-                    tooltip: tooltipOpts,
-                },
-                scales: {
-                    x: {
-                        grid: { display: false },
-                        ticks: { color: TEXT_3 },
-                    },
-                    y: {
-                        grid: gridOpts,
-                        ticks: { color: TEXT_3 },
-                        beginAtZero: true,
-                    },
-                },
-            },
-        });
+            tooltip: {
+              ...tooltipOpts,
+              callbacks: {
+                label: function (ctx) { return ' ' + ctx.label + ': ' + ctx.formattedValue + ' kg CO₂'; }
+              }
+            }
+          }
+        }
+      });
     }
 
-})();
+    var trendCanvas = document.getElementById('trendChart');
+    if (trendCanvas) {
+      var tCtx = trendCanvas.getContext('2d');
+      var grad = tCtx.createLinearGradient(0, 0, 0, 240);
+      grad.addColorStop(0, 'rgba(52, 211, 153, 0.24)');
+      grad.addColorStop(1, 'rgba(52, 211, 153, 0)');
+
+      var trendChart = new Chart(tCtx, {
+        type: 'line',
+        data: {
+          labels: trendLabels,
+          datasets: [{
+            label: 'Monthly Emissions (kg CO₂)',
+            data: trendData,
+            borderColor: '#34d399',
+            borderWidth: 2,
+            pointBackgroundColor: '#34d399',
+            pointBorderColor: '#12171e',
+            pointBorderWidth: 2,
+            pointRadius: 3.5,
+            pointHoverRadius: 6,
+            fill: true,
+            backgroundColor: grad,
+            tension: 0.35
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: { legend: { display: false }, tooltip: tooltipOpts },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { color: '#64748b', font: { family: "'JetBrains Mono', monospace", size: 11 } },
+              border: { display: false }
+            },
+            y: {
+              grid: { color: 'rgba(255,255,255,0.04)' },
+              ticks: { color: '#64748b', font: { family: "'JetBrains Mono', monospace", size: 11 } },
+              beginAtZero: true,
+              border: { display: false }
+            }
+          }
+        }
+      });
+
+      if (window.EcoTrack && typeof window.EcoTrack.attachChartScrubber === 'function') {
+        window.EcoTrack.attachChartScrubber({
+          container: 'adminTrendScrubber',
+          chart: trendChart,
+          labels: trendLabels,
+          values: trendData,
+          unit: 'kg CO₂'
+        });
+      }
+    }
+  })();
 </script>
 {% endif %}
 {% endblock %}
