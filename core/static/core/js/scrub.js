@@ -7,10 +7,6 @@
   var prefersReduced = window.matchMedia &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* ------------------------------------------------------------------------
-     1. Global Scroll Progress & Scrub Target Engine
-        Drives CSS variables --scroll-progress (0..1) and per-element --scrub (0..1)
-     ------------------------------------------------------------------------ */
   function initScrollScrub() {
     var root = document.documentElement;
     var scrubNodes = Array.prototype.slice.call(document.querySelectorAll('[data-scrub]'));
@@ -35,7 +31,6 @@
 
       var vh = window.innerHeight || 800;
 
-      // Update each [data-scrub] region's normalized 0..1 progress
       for (var i = 0; i < scrubNodes.length; i++) {
         var el = scrubNodes[i];
         var rect = el.getBoundingClientRect();
@@ -43,21 +38,16 @@
         var progress = 0;
 
         if (mode === 'sticky') {
-          // For sticky narrative wrappers: 0 when top hits 0, 1 when bottom hits vh
           var travel = Math.max(1, rect.height - vh);
           progress = clamp01(-rect.top / travel);
         } else {
-          // Standard viewport transit: 0 when entering bottom, 1 when top leaves upper third
           var span = Math.max(1, vh * 0.85 + rect.height * 0.45);
           progress = clamp01((vh * 0.92 - rect.top) / span);
         }
 
-        if (prefersReduced) {
-          progress = 1;
-        }
+        if (prefersReduced) progress = 1;
         el.style.setProperty('--scrub', progress.toFixed(4));
 
-        // Update any SVG path length scrubbers inside this container
         var paths = el.querySelectorAll('[data-scrub-draw]');
         for (var p = 0; p < paths.length; p++) {
           var path = paths[p];
@@ -75,24 +65,19 @@
           }
         }
 
-        // Dispatch custom scrub event for complex widgets (e.g. sticky storytelling)
         if (el._lastScrub !== progress) {
           el._lastScrub = progress;
           el.dispatchEvent(new CustomEvent('eco:scrub', { detail: { progress: progress } }));
         }
       }
 
-      // Active rail stop indicator
       if (railStops.length) {
         var activeIdx = 0;
         for (var r = 0; r < railStops.length; r++) {
           var id = railStops[r].getAttribute('data-rail-target');
           var target = document.getElementById(id);
-          if (target) {
-            var top = target.getBoundingClientRect().top;
-            if (top <= vh * 0.42) {
-              activeIdx = r;
-            }
+          if (target && target.getBoundingClientRect().top <= vh * 0.45) {
+            activeIdx = r;
           }
         }
         for (var k = 0; k < railStops.length; k++) {
@@ -111,7 +96,6 @@
     window.addEventListener('scroll', requestUpdate, { passive: true });
     window.addEventListener('resize', requestUpdate, { passive: true });
 
-    // Click & drag-scrub on vertical rail
     var railTrack = document.getElementById('ecoRailTrack');
     if (railTrack) {
       var dragging = false;
@@ -123,9 +107,7 @@
       }
       railTrack.addEventListener('pointerdown', function (e) {
         dragging = true;
-        if (railTrack.setPointerCapture) {
-          railTrack.setPointerCapture(e.pointerId);
-        }
+        if (railTrack.setPointerCapture) railTrack.setPointerCapture(e.pointerId);
         scrubToClientY(e.clientY);
       });
       railTrack.addEventListener('pointermove', function (e) {
@@ -138,9 +120,6 @@
     updateFrame();
   }
 
-  /* ------------------------------------------------------------------------
-     2. Intersection Observer for Calm Reveal Transitions
-     ------------------------------------------------------------------------ */
   function initReveals() {
     var nodes = document.querySelectorAll('.eco-reveal');
     if (!nodes.length) return;
@@ -155,14 +134,10 @@
           obs.unobserve(entry.target);
         }
       });
-    }, { threshold: 0.12 });
+    }, { threshold: 0.1 });
     nodes.forEach(function (n) { obs.observe(n); });
   }
 
-  /* ------------------------------------------------------------------------
-     3. Reusable Chart.js Timeline Scrubber
-        Syncs a range slider & clickable month ticks with a Chart.js dataset
-     ------------------------------------------------------------------------ */
   function attachChartScrubber(opts) {
     var container = typeof opts.container === 'string'
       ? document.getElementById(opts.container)
@@ -173,7 +148,8 @@
     var state = {
       labels: (opts.labels || chart.data.labels || []).slice(),
       values: (opts.values || (chart.data.datasets[0] && chart.data.datasets[0].data) || []).slice(),
-      unit: opts.unit || 'kg CO\u2082'
+      unit: opts.unit || 'kg CO\u2082',
+      dark: !!opts.dark
     };
 
     if (!state.labels.length) {
@@ -181,19 +157,20 @@
       return null;
     }
 
+    container.className = 'studio-scrubber' + (state.dark ? ' dark' : '');
     container.innerHTML =
-      '<div class="eco-scrubber-top">' +
-        '<span class="eco-scrubber-label">Timeline Scrub</span>' +
-        '<div class="eco-scrubber-readout">' +
-          '<span class="eco-scrubber-month" data-role="month"></span>' +
-          '<span class="eco-scrubber-val" data-role="val"></span>' +
-          '<span class="eco-scrubber-delta" data-role="delta"></span>' +
+      '<div class="scrubber-head">' +
+        '<span class="scrubber-kicker">Timeline Scrub</span>' +
+        '<div class="scrubber-readout">' +
+          '<span class="scrubber-month" data-role="month"></span>' +
+          '<span class="scrubber-val" data-role="val"></span>' +
+          '<span class="scrubber-delta" data-role="delta"></span>' +
         '</div>' +
       '</div>' +
-      '<input class="eco-scrub-range" type="range" min="0" max="' + (state.labels.length - 1) + '" value="' + (state.labels.length - 1) + '" step="1" aria-label="Scrub timeline month" />' +
-      '<div class="eco-scrubber-ticks" data-role="ticks"></div>';
+      '<input class="scrub-range" type="range" min="0" max="' + (state.labels.length - 1) + '" value="' + (state.labels.length - 1) + '" step="1" aria-label="Scrub timeline month" />' +
+      '<div class="scrubber-ticks" data-role="ticks"></div>';
 
-    var range = container.querySelector('.eco-scrub-range');
+    var range = container.querySelector('.scrub-range');
     var monthEl = container.querySelector('[data-role="month"]');
     var valEl = container.querySelector('[data-role="val"]');
     var deltaEl = container.querySelector('[data-role="delta"]');
@@ -204,11 +181,9 @@
       state.labels.forEach(function (lbl, idx) {
         var btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'eco-scrub-tick' + (idx === activeIdx ? ' active' : '');
+        btn.className = 'scrub-tick' + (idx === activeIdx ? ' active' : '');
         btn.textContent = lbl.split(' ')[0];
-        btn.addEventListener('click', function () {
-          selectIndex(idx);
-        });
+        btn.addEventListener('click', function () { selectIndex(idx); });
         ticksEl.appendChild(btn);
       });
     }
@@ -230,38 +205,36 @@
         var prev = Number(state.values[clamped - 1] || 0);
         if (prev > 0) {
           var diffPct = ((val - prev) / prev) * 100;
-          var arrow = diffPct > 0 ? '+' : '';
-          deltaEl.textContent = arrow + diffPct.toFixed(1) + '% vs prior';
-          deltaEl.style.color = diffPct > 0 ? 'var(--status-danger)' : 'var(--status-ok)';
+          var sign = diffPct > 0 ? '+' : '';
+          deltaEl.textContent = sign + diffPct.toFixed(1) + '% vs prior';
+          deltaEl.style.color = diffPct > 0 ? '#dc2626' : '#047857';
         } else {
-          deltaEl.textContent = val > 0 ? 'Activity started' : 'No prior data';
-          deltaEl.style.color = 'var(--text-muted)';
+          deltaEl.textContent = val > 0 ? 'Reporting resumed' : 'No prior data';
+          deltaEl.style.color = 'var(--ink-3)';
         }
       } else {
-        deltaEl.textContent = 'Baseline month';
-        deltaEl.style.color = 'var(--text-muted)';
+        deltaEl.textContent = 'Window start';
+        deltaEl.style.color = 'var(--ink-3)';
       }
 
-      var ticks = ticksEl.querySelectorAll('.eco-scrub-tick');
+      var ticks = ticksEl.querySelectorAll('.scrub-tick');
       ticks.forEach(function (t, i) { t.classList.toggle('active', i === clamped); });
 
-      // Highlight point / bar in Chart.js
       if (chart && chart.data && chart.data.datasets[0]) {
         var ds = chart.data.datasets[0];
+        var activeColor = state.dark ? '#34d399' : '#0c6244';
         if (chart.config.type === 'line') {
-          ds.pointRadius = state.labels.map(function (_, i) { return i === clamped ? 6 : 3.5; });
+          ds.pointRadius = state.labels.map(function (_, i) { return i === clamped ? 6.5 : 3.5; });
           ds.pointBackgroundColor = state.labels.map(function (_, i) {
-            return i === clamped ? '#f1f5f9' : '#34d399';
+            return i === clamped ? '#ffffff' : activeColor;
           });
-          ds.pointBorderColor = '#34d399';
+          ds.pointBorderColor = activeColor;
           ds.pointBorderWidth = state.labels.map(function (_, i) { return i === clamped ? 2.5 : 1.5; });
         } else if (chart.config.type === 'bar') {
           ds.backgroundColor = state.labels.map(function (_, i) {
-            return i === clamped ? 'rgba(52, 211, 153, 0.72)' : 'rgba(52, 211, 153, 0.22)';
+            return i === clamped ? 'rgba(12, 98, 68, 0.85)' : 'rgba(12, 98, 68, 0.22)';
           });
-          ds.borderColor = state.labels.map(function (_, i) {
-            return i === clamped ? '#34d399' : 'rgba(52, 211, 153, 0.45)';
-          });
+          ds.borderColor = activeColor;
         }
         chart.setActiveElements([{ datasetIndex: 0, index: clamped }]);
         if (chart.tooltip && typeof chart.tooltip.setActiveElements === 'function') {
@@ -294,16 +267,12 @@
     };
   }
 
-  /* ------------------------------------------------------------------------
-     4. Clean Formatter for Plain-Text / Markdown Gemini Strategic Reports
-     ------------------------------------------------------------------------ */
   function formatStrategicReport(container) {
     if (!container) return;
     var raw = container.getAttribute('data-raw-report') || container.textContent || '';
     raw = raw.trim();
     if (!raw) return;
 
-    // Normalize line breaks
     var lines = raw.replace(/\r\n/g, '\n').split('\n');
     var sections = [];
     var current = null;
@@ -324,9 +293,7 @@
         /^(Executive Summary|Key Insights|Key Drivers|Actionable Recommendations|Recommended Actions)\b/i.test(cleanHeading);
 
       if (isSectionHeader && match) {
-        if (/^sustainability\s+analysis\s+report/i.test(cleanHeading)) {
-          return;
-        }
+        if (/^sustainability\s+analysis\s+report/i.test(cleanHeading)) return;
         var title = cleanHeading.replace(/^\d+\.\s*/, '').split(/[:—]/)[0].trim();
         var inlineRest = '';
         var sepIdx = cleanHeading.search(/[:—]/);
@@ -358,47 +325,43 @@
     if (!sections.length) return;
 
     function escapeHtml(s) {
-      return s
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;');
+      return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
 
     function formatInline(s) {
-      var safe = escapeHtml(s);
-      safe = safe.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-      return safe;
+      return escapeHtml(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
     }
 
+    container.className = 'report-grid';
     container.innerHTML = '';
     sections.forEach(function (sec) {
-      var card = document.createElement('div');
-      card.className = 'eco-report-section';
+      var col = document.createElement('div');
+      col.className = 'report-col';
 
       var h = document.createElement('div');
-      h.className = 'eco-report-heading';
+      h.className = 'report-heading';
       h.textContent = sec.title;
-      card.appendChild(h);
+      col.appendChild(h);
 
       sec.paragraphs.forEach(function (pText) {
         var p = document.createElement('p');
-        p.className = 'eco-report-para';
+        p.className = 'report-para';
         p.innerHTML = formatInline(pText);
-        card.appendChild(p);
+        col.appendChild(p);
       });
 
       if (sec.items.length) {
         var ul = document.createElement('ul');
-        ul.className = 'eco-report-list';
+        ul.className = 'report-list';
         sec.items.forEach(function (item) {
           var li = document.createElement('li');
           li.innerHTML = formatInline(item);
           ul.appendChild(li);
         });
-        card.appendChild(ul);
+        col.appendChild(ul);
       }
 
-      container.appendChild(card);
+      container.appendChild(col);
     });
   }
 
