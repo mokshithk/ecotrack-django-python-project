@@ -1,285 +1,192 @@
 ﻿{% extends 'admin/base_admin.html' %}
 
 {% block page_title %}Goal Tracking{% endblock %}
-{% block breadcrumb %}Goal Tracking{% endblock %}
 {% block nav_goals %}active{% endblock %}
 
 {% block extra_head %}
 <style>
-  .goals-list {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
+  .goals-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
   }
 
-  .goal-item {
-    background: var(--surface-1);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-lg);
-    overflow: hidden;
-    transition: border-color 0.18s ease;
-  }
-
-  .goal-item:hover {
-    border-color: var(--border-default);
-  }
-
-  .goal-head {
-    padding: 1.15rem 1.35rem;
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 1rem;
-    flex-wrap: wrap;
-    border-bottom: 1px solid var(--border-subtle);
-  }
-
-  .goal-title {
-    font-family: var(--font-display);
-    font-size: 1rem;
-    font-weight: 600;
-    color: var(--text-primary);
-  }
-
-  .goal-window {
-    margin-top: 0.25rem;
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    color: var(--text-muted);
-  }
-
-  .goal-body {
-    padding: 1.15rem 1.35rem;
-  }
-
-  .goal-progress-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 0.5rem;
-    font-size: 0.8rem;
-  }
-
-  .goal-track {
+  .goal-track-bar {
     height: 8px;
     border-radius: 999px;
-    background: var(--surface-3);
+    background: var(--bg-subtle);
     overflow: hidden;
-    margin-bottom: 1.1rem;
+    margin: 0.55rem 0 1rem;
   }
 
-  .goal-fill {
+  .goal-fill-bar {
     height: 100%;
     width: 0%;
     border-radius: 999px;
     transition: width 0.85s var(--ease-out);
   }
 
-  .goal-metrics {
+  .goal-metrics-row {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 1rem;
-    padding-top: 0.85rem;
-    border-top: 1px solid var(--border-subtle);
-  }
-
-  .goal-metric-label {
-    font-size: 0.72rem;
-    color: var(--text-muted);
-    margin-bottom: 0.2rem;
-  }
-
-  .goal-metric-val {
-    font-family: var(--font-mono);
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: var(--text-primary);
-  }
-
-  .goal-foot {
-    padding: 0.75rem 1.35rem;
-    background: rgba(255, 255, 255, 0.015);
-    border-top: 1px solid var(--border-subtle);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
     gap: 0.75rem;
-    flex-wrap: wrap;
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--line);
   }
 
   .goal-status-select {
-    padding: 0.32rem 0.65rem;
-    border-radius: var(--radius-sm);
-    background: var(--surface-2);
-    border: 1px solid var(--border-default);
-    color: var(--text-primary);
+    padding: 0.34rem 0.65rem;
+    border-radius: var(--r-sm);
+    background: var(--bg-paper);
+    border: 1px solid var(--line-strong);
+    color: var(--ink-1);
     font-size: 0.78rem;
+    font-weight: 500;
     cursor: pointer;
     outline: none;
   }
 
-  @media (max-width: 640px) {
-    .goal-metrics {
-      grid-template-columns: 1fr;
-    }
+  @media (max-width: 900px) {
+    .goals-grid { grid-template-columns: 1fr; }
   }
 </style>
 {% endblock %}
 
 {% block content %}
 
-  <div class="eco-page-head">
+  <div class="studio-head">
     <div>
-      <div class="eco-eyebrow">{{ org_name|default:"EcoTrack" }} · Carbon Budgets</div>
-      <h1 class="eco-page-title">Goal Tracking</h1>
-      <p class="eco-page-subtitle">Establish organization-wide CO₂ limits and monitor live utilization against deadlines.</p>
+      <div class="studio-kicker">{{ org_name|default:"EcoTrack" }} · Carbon Budgets</div>
+      <h1 class="studio-title">Goal Tracking</h1>
+      <p class="studio-subtitle">Define time-bound carbon ceilings and monitor live emission headroom.</p>
     </div>
-    <div class="eco-head-actions">
-      <button type="button" class="eco-btn eco-btn-primary eco-btn-sm" onclick="openGoalModal()">
-        <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
-          <path d="M8 3.5v9M3.5 8h9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
-        </svg>
-        New Carbon Goal
-      </button>
+    <div class="studio-actions">
+      <button type="button" class="btn-studio btn-pine btn-sm" onclick="openGoalModal()">+ New Carbon Goal</button>
     </div>
   </div>
 
-  <!-- Summary Row -->
-  <section class="eco-stat-grid">
-    <div class="eco-stat">
-      <div class="eco-stat-top"><span class="eco-stat-label">Total Goals</span></div>
-      <div class="eco-stat-value">{{ total_goals }}</div>
-      <div class="eco-stat-meta">Defined carbon windows</div>
+  <!-- Unified 4-Cell Metric Strip -->
+  <section class="metric-strip">
+    <div class="metric-cell">
+      <div class="metric-label">Total Goals</div>
+      <div class="metric-val">{{ total_goals }}</div>
+      <div class="metric-note">Defined budget windows</div>
     </div>
-    <div class="eco-stat">
-      <div class="eco-stat-top"><span class="eco-stat-label">Active</span></div>
-      <div class="eco-stat-value" style="color:var(--accent);">{{ active_goals }}</div>
-      <div class="eco-stat-meta">Currently measured</div>
+    <div class="metric-cell">
+      <div class="metric-label">Active</div>
+      <div class="metric-val" style="color:var(--pine);">{{ active_goals }}</div>
+      <div class="metric-note">Currently tracked</div>
     </div>
-    <div class="eco-stat">
-      <div class="eco-stat-top"><span class="eco-stat-label">Achieved</span></div>
-      <div class="eco-stat-value" style="color:var(--status-info);">{{ achieved_goals }}</div>
-      <div class="eco-stat-meta">Completed under limit</div>
+    <div class="metric-cell">
+      <div class="metric-label">Achieved</div>
+      <div class="metric-val" style="color:var(--info);">{{ achieved_goals }}</div>
+      <div class="metric-note">Closed within target</div>
     </div>
-    <div class="eco-stat">
-      <div class="eco-stat-top"><span class="eco-stat-label">Exceeded</span></div>
-      <div class="eco-stat-value" style="color:var(--status-danger);">{{ failed_goals }}</div>
-      <div class="eco-stat-meta">Over target ceiling</div>
+    <div class="metric-cell">
+      <div class="metric-label">Exceeded</div>
+      <div class="metric-val" style="color:var(--danger);">{{ failed_goals }}</div>
+      <div class="metric-note">Over emission ceiling</div>
     </div>
   </section>
 
-  <!-- Goals List -->
   {% if goals %}
-    <div class="goals-list">
+    <div class="goals-grid">
       {% for g in goals %}
-        <article class="goal-item">
-          <div class="goal-head">
+        <article class="sheet">
+          <div class="sheet-head">
             <div>
-              <div class="goal-title">{{ g.obj.title }}</div>
-              <div class="goal-window">
+              <div class="sheet-title">{{ g.obj.title }}</div>
+              <div class="sheet-sub mono">
                 {{ g.obj.start_date|date:"d M Y" }} &rarr; {{ g.obj.end_date|date:"d M Y" }}
-                {% if g.obj.description %} · {{ g.obj.description|truncatechars:72 }}{% endif %}
+                {% if g.obj.description %} · {{ g.obj.description|truncatechars:48 }}{% endif %}
               </div>
             </div>
 
             {% if g.obj.status == 'ACTIVE' %}
-              <span class="eco-badge ok"><span class="eco-badge-dot"></span>Active</span>
+              <span class="pill ok"><span class="pill-dot"></span>Active</span>
             {% elif g.obj.status == 'ACHIEVED' %}
-              <span class="eco-badge info"><span class="eco-badge-dot"></span>Achieved</span>
+              <span class="pill info"><span class="pill-dot"></span>Achieved</span>
             {% elif g.obj.status == 'FAILED' %}
-              <span class="eco-badge danger"><span class="eco-badge-dot"></span>Failed</span>
+              <span class="pill danger"><span class="pill-dot"></span>Failed</span>
             {% else %}
-              <span class="eco-badge"><span class="eco-badge-dot"></span>Upcoming</span>
+              <span class="pill"><span class="pill-dot"></span>Upcoming</span>
             {% endif %}
           </div>
 
-          <div class="goal-body">
-            <div class="goal-progress-row">
-              <span style="color:var(--text-secondary);">Emissions utilized vs target ceiling</span>
-              <span class="mono" style="font-weight:600;color:{{ g.bar_color }};">
+          <div class="sheet-body">
+            <div style="display:flex;justify-content:space-between;align-items:baseline;font-size:0.8rem;">
+              <span style="color:var(--ink-2);">Cap utilization</span>
+              <span class="mono" style="font-weight:700;color:{% if g.progress_pct >= 100 %}var(--danger){% elif g.progress_pct >= 80 %}var(--warn){% else %}var(--ok){% endif %};">
                 {{ g.progress_pct }}%
                 {% if g.progress_pct >= 100 %}· Over Limit{% elif g.progress_pct >= 80 %}· Near Limit{% else %}· On Track{% endif %}
               </span>
             </div>
 
-            <div class="goal-track">
-              <div class="goal-fill"
+            <div class="goal-track-bar">
+              <div class="goal-fill-bar"
                    data-width="{{ g.bar_width }}"
-                   style="background:{% if g.progress_pct >= 100 %}var(--status-danger){% elif g.progress_pct >= 80 %}var(--status-warn){% else %}var(--accent){% endif %};">
+                   style="background:{% if g.progress_pct >= 100 %}#dc2626{% elif g.progress_pct >= 80 %}#d97706{% else %}#0c6244{% endif %};">
               </div>
             </div>
 
-            <div class="goal-metrics">
+            <div class="goal-metrics-row">
               <div>
-                <div class="goal-metric-label">Actual Emissions</div>
-                <div class="goal-metric-val">{{ g.actual_kg|floatformat:1 }} <span style="font-size:0.75rem;color:var(--text-muted);font-weight:400;">kg CO₂</span></div>
+                <div style="font-size:0.72rem;color:var(--ink-3);">Actual</div>
+                <div class="mono" style="font-size:0.92rem;font-weight:600;margin-top:0.15rem;">{{ g.actual_kg|floatformat:1 }} kg</div>
               </div>
               <div>
-                <div class="goal-metric-label">Target Ceiling</div>
-                <div class="goal-metric-val">{{ g.obj.target_kg|floatformat:1 }} <span style="font-size:0.75rem;color:var(--text-muted);font-weight:400;">kg CO₂</span></div>
+                <div style="font-size:0.72rem;color:var(--ink-3);">Ceiling</div>
+                <div class="mono" style="font-size:0.92rem;font-weight:600;margin-top:0.15rem;">{{ g.obj.target_kg|floatformat:1 }} kg</div>
               </div>
               <div>
-                <div class="goal-metric-label">{% if g.remaining_kg >= 0 %}Remaining Headroom{% else %}Overage{% endif %}</div>
-                <div class="goal-metric-val" style="color:{% if g.remaining_kg < 0 %}var(--status-danger){% else %}var(--accent){% endif %};">
-                  {% if g.remaining_kg >= 0 %}
-                    {{ g.remaining_kg|floatformat:1 }}
-                  {% else %}
-                    +{{ g.remaining_kg|floatformat:1|slice:"1:" }}
-                  {% endif %}
-                  <span style="font-size:0.75rem;color:var(--text-muted);font-weight:400;">kg CO₂</span>
+                <div style="font-size:0.72rem;color:var(--ink-3);">{% if g.remaining_kg >= 0 %}Remaining{% else %}Overage{% endif %}</div>
+                <div class="mono" style="font-size:0.92rem;font-weight:600;margin-top:0.15rem;color:{% if g.remaining_kg < 0 %}var(--danger){% else %}var(--ok){% endif %};">
+                  {% if g.remaining_kg >= 0 %}{{ g.remaining_kg|floatformat:1 }}{% else %}+{{ g.remaining_kg|floatformat:1|slice:"1:" }}{% endif %} kg
                 </div>
               </div>
             </div>
-          </div>
 
-          <div class="goal-foot">
-            <span class="mono" style="font-size:0.75rem;color:var(--text-muted);">
-              {% if not g.is_overdue %}
-                {{ g.days_left }} day{{ g.days_left|pluralize }} remaining
-              {% else %}
-                Window ended {{ g.obj.end_date|date:"d M Y" }}
-              {% endif %}
-            </span>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;margin-top:1.1rem;padding-top:0.85rem;border-top:1px solid var(--line);flex-wrap:wrap;">
+              <span class="mono" style="font-size:0.74rem;color:var(--ink-3);">
+                {% if not g.is_overdue %}{{ g.days_left }} day{{ g.days_left|pluralize }} left{% else %}Ended {{ g.obj.end_date|date:"d M Y" }}{% endif %}
+              </span>
 
-            <div style="display:flex;align-items:center;gap:0.5rem;">
-              <form method="post" style="display:inline;">
-                {% csrf_token %}
-                <input type="hidden" name="action" value="update_status" />
-                <input type="hidden" name="goal_id" value="{{ g.obj.id }}" />
-                <select name="status" onchange="this.form.submit()" class="goal-status-select" aria-label="Goal status">
-                  <option value="ACTIVE" {% if g.obj.status == 'ACTIVE' %}selected{% endif %}>Active</option>
-                  <option value="ACHIEVED" {% if g.obj.status == 'ACHIEVED' %}selected{% endif %}>Achieved</option>
-                  <option value="FAILED" {% if g.obj.status == 'FAILED' %}selected{% endif %}>Failed</option>
-                  <option value="UPCOMING" {% if g.obj.status == 'UPCOMING' %}selected{% endif %}>Upcoming</option>
-                </select>
-              </form>
+              <div style="display:flex;align-items:center;gap:0.45rem;">
+                <form method="post" style="display:inline;">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="update_status" />
+                  <input type="hidden" name="goal_id" value="{{ g.obj.id }}" />
+                  <select name="status" onchange="this.form.submit()" class="goal-status-select" aria-label="Status">
+                    <option value="ACTIVE" {% if g.obj.status == 'ACTIVE' %}selected{% endif %}>Active</option>
+                    <option value="ACHIEVED" {% if g.obj.status == 'ACHIEVED' %}selected{% endif %}>Achieved</option>
+                    <option value="FAILED" {% if g.obj.status == 'FAILED' %}selected{% endif %}>Failed</option>
+                    <option value="UPCOMING" {% if g.obj.status == 'UPCOMING' %}selected{% endif %}>Upcoming</option>
+                  </select>
+                </form>
 
-              <button type="button"
-                      class="eco-btn eco-btn-danger eco-btn-sm"
-                      onclick="openGoalDeleteModal('{{ g.obj.id }}', '{{ g.obj.title|escapejs }}')">
-                Delete
-              </button>
+                <button type="button" class="btn-studio btn-danger-soft btn-sm" onclick="openGoalDeleteModal('{{ g.obj.id }}', '{{ g.obj.title|escapejs }}')">Delete</button>
+              </div>
             </div>
           </div>
         </article>
       {% endfor %}
     </div>
   {% else %}
-    <div class="eco-card">
-      <div class="eco-empty">
-        <div class="eco-empty-title">No carbon goals defined</div>
-        <p class="eco-empty-desc">Create an emission limit window to monitor live organization progress automatically.</p>
-        <button type="button" class="eco-btn eco-btn-primary eco-btn-sm" onclick="openGoalModal()">Create First Goal</button>
+    <div class="sheet">
+      <div class="studio-empty">
+        <div class="studio-empty-title">No carbon goals created</div>
+        <p class="studio-empty-desc">Set an emission target to track monthly organizational compliance automatically.</p>
+        <button type="button" class="btn-studio btn-pine btn-sm" onclick="openGoalModal()">+ Create First Goal</button>
       </div>
     </div>
   {% endif %}
 
   <!-- Create Goal Modal -->
-  <div class="eco-modal-backdrop" id="createModal">
-    <div class="eco-modal">
-      <div class="eco-modal-head">
-        <span style="font-family:var(--font-display);font-weight:600;">New Carbon Goal</span>
-        <button type="button" class="eco-icon-btn" onclick="closeGoalModal()" aria-label="Close">
+  <div class="modal-backdrop" id="createModal">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <span style="font-family:var(--font-display);font-weight:700;">New Carbon Goal</span>
+        <button type="button" class="icon-btn" onclick="closeGoalModal()" aria-label="Close">
           <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
             <path d="M2 2l8 8M10 2L2 10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
           </svg>
@@ -289,66 +196,61 @@
       <form method="post" id="createGoalForm">
         {% csrf_token %}
         <input type="hidden" name="action" value="create" />
-
-        <div class="eco-modal-body" style="display:flex;flex-direction:column;gap:1rem;">
-          <div class="eco-field">
-            <label class="eco-label" for="id_title">Goal Title <em>*</em></label>
-            <input class="eco-input" type="text" id="id_title" name="title" placeholder="e.g. Q4 Reduction Ceiling" required maxlength="200" />
+        <div class="modal-body" style="display:flex;flex-direction:column;gap:1rem;">
+          <div class="field-group">
+            <label class="field-label" for="id_title">Goal Title <em>*</em></label>
+            <input class="field-control" type="text" id="id_title" name="title" placeholder="e.g. Q4 Carbon Ceiling" required maxlength="200" />
           </div>
-
-          <div class="eco-field">
-            <label class="eco-label" for="id_target_kg">Target Limit (kg CO₂) <em>*</em></label>
-            <input class="eco-input" type="number" id="id_target_kg" name="target_kg" placeholder="e.g. 5000" step="0.01" min="0.01" required />
+          <div class="field-group">
+            <label class="field-label" for="id_target_kg">Target Limit (kg CO₂) <em>*</em></label>
+            <input class="field-control" type="number" id="id_target_kg" name="target_kg" placeholder="e.g. 5000" step="0.01" min="0.01" required />
           </div>
-
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.85rem;">
-            <div class="eco-field">
-              <label class="eco-label" for="id_start_date">Start Date <em>*</em></label>
-              <input class="eco-input" type="date" id="id_start_date" name="start_date" required />
+            <div class="field-group">
+              <label class="field-label" for="id_start_date">Start Date <em>*</em></label>
+              <input class="field-control" type="date" id="id_start_date" name="start_date" required />
             </div>
-            <div class="eco-field">
-              <label class="eco-label" for="id_end_date">End Date <em>*</em></label>
-              <input class="eco-input" type="date" id="id_end_date" name="end_date" required />
+            <div class="field-group">
+              <label class="field-label" for="id_end_date">End Date <em>*</em></label>
+              <input class="field-control" type="date" id="id_end_date" name="end_date" required />
             </div>
           </div>
-
-          <div class="eco-field">
-            <label class="eco-label" for="id_description">Notes</label>
-            <textarea class="eco-textarea" id="id_description" name="description" placeholder="Optional scope or audit notes"></textarea>
+          <div class="field-group">
+            <label class="field-label" for="id_description">Notes</label>
+            <textarea class="field-control" id="id_description" name="description" placeholder="Optional methodology notes"></textarea>
           </div>
         </div>
-
-        <div class="eco-modal-foot">
-          <button type="button" class="eco-btn eco-btn-ghost eco-btn-sm" onclick="closeGoalModal()">Cancel</button>
-          <button type="submit" class="eco-btn eco-btn-primary eco-btn-sm">Create Goal</button>
+        <div class="modal-foot">
+          <button type="button" class="btn-studio btn-paper btn-sm" onclick="closeGoalModal()">Cancel</button>
+          <button type="submit" class="btn-studio btn-pine btn-sm">Create Goal</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Delete Goal Confirmation Modal -->
-  <div class="eco-modal-backdrop" id="deleteGoalModal">
-    <div class="eco-modal">
-      <div class="eco-modal-head">
-        <span style="font-family:var(--font-display);font-weight:600;">Delete Carbon Goal</span>
-        <button type="button" class="eco-icon-btn" onclick="closeGoalDeleteModal()" aria-label="Close">
+  <!-- Delete Goal Modal -->
+  <div class="modal-backdrop" id="deleteGoalModal">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <span style="font-family:var(--font-display);font-weight:700;">Delete Carbon Goal</span>
+        <button type="button" class="icon-btn" onclick="closeGoalDeleteModal()" aria-label="Close">
           <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
             <path d="M2 2l8 8M10 2L2 10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
           </svg>
         </button>
       </div>
-      <div class="eco-modal-body">
-        <p style="margin:0;font-size:0.9rem;color:var(--text-secondary);">
-          Delete goal <strong id="delGoalTitle" style="color:var(--text-primary);"></strong>? This cannot be undone.
+      <div class="modal-body">
+        <p style="margin:0;font-size:0.9rem;color:var(--ink-2);">
+          Remove goal <strong id="delGoalTitle" style="color:var(--ink-1);"></strong>? This cannot be undone.
         </p>
       </div>
       <form method="post">
         {% csrf_token %}
         <input type="hidden" name="action" value="delete" />
         <input type="hidden" name="goal_id" id="delGoalId" value="" />
-        <div class="eco-modal-foot">
-          <button type="button" class="eco-btn eco-btn-ghost eco-btn-sm" onclick="closeGoalDeleteModal()">Cancel</button>
-          <button type="submit" class="eco-btn eco-btn-danger-solid eco-btn-sm">Delete Goal</button>
+        <div class="modal-foot">
+          <button type="button" class="btn-studio btn-paper btn-sm" onclick="closeGoalDeleteModal()">Cancel</button>
+          <button type="submit" class="btn-studio btn-danger-solid btn-sm">Delete Goal</button>
         </div>
       </form>
     </div>
@@ -360,12 +262,10 @@
 <script>
   function openGoalModal() {
     document.getElementById('createModal').classList.add('open');
-    document.body.style.overflow = 'hidden';
     document.getElementById('id_title').focus();
   }
   function closeGoalModal() {
     document.getElementById('createModal').classList.remove('open');
-    document.body.style.overflow = '';
   }
   function openGoalDeleteModal(id, title) {
     document.getElementById('delGoalId').value = id;
@@ -375,33 +275,21 @@
   function closeGoalDeleteModal() {
     document.getElementById('deleteGoalModal').classList.remove('open');
   }
-
-  document.getElementById('createModal').addEventListener('click', function (e) {
-    if (e.target === this) closeGoalModal();
-  });
-  document.getElementById('deleteGoalModal').addEventListener('click', function (e) {
-    if (e.target === this) closeGoalDeleteModal();
-  });
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') { closeGoalModal(); closeGoalDeleteModal(); }
-  });
+  document.getElementById('createModal').addEventListener('click', function (e) { if (e.target === this) closeGoalModal(); });
+  document.getElementById('deleteGoalModal').addEventListener('click', function (e) { if (e.target === this) closeGoalDeleteModal(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeGoalModal(); closeGoalDeleteModal(); } });
 
   document.addEventListener('DOMContentLoaded', function () {
-    document.querySelectorAll('.goal-fill').forEach(function (bar) {
-      var target = bar.getAttribute('data-width') + '%';
-      setTimeout(function () { bar.style.width = target; }, 120);
+    document.querySelectorAll('.goal-fill-bar').forEach(function (bar) {
+      setTimeout(function () { bar.style.width = bar.getAttribute('data-width') + '%'; }, 100);
     });
-
     var startInput = document.getElementById('id_start_date');
-    if (startInput && !startInput.value) {
-      startInput.value = new Date().toISOString().split('T')[0];
-    }
-
+    if (startInput && !startInput.value) startInput.value = new Date().toISOString().split('T')[0];
     var endInput = document.getElementById('id_end_date');
     if (endInput) {
       endInput.addEventListener('change', function () {
-        var start = startInput.value;
-        this.setCustomValidity(start && this.value && this.value <= start ? 'End date must be after start date.' : '');
+        var s = startInput.value;
+        this.setCustomValidity(s && this.value && this.value <= s ? 'End date must be after start date.' : '');
       });
     }
   });

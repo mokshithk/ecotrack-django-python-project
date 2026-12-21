@@ -1,133 +1,117 @@
 {% extends 'admin/base_admin.html' %}
 
-{% block page_title %}{{ dept.name }} Insights{% endblock %}
-{% block breadcrumb %}Departments / {{ dept.name }}{% endblock %}
+{% block page_title %}{{ dept.name }} Audit{% endblock %}
 {% block nav_departments %}active{% endblock %}
 
 {% block extra_head %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 <style>
-  .detail-grid {
+  .audit-split {
     display: grid;
-    grid-template-columns: 1.35fr 1fr;
+    grid-template-columns: 1.38fr 1fr;
     gap: 1.25rem;
     margin-bottom: 1.5rem;
   }
 
-  .cat-breakdown-list {
+  .mix-list {
     display: flex;
     flex-direction: column;
     gap: 0.9rem;
   }
 
-  .cat-bar-item {
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
-  }
-
-  .cat-bar-top {
-    display: flex;
-    justify-content: space-between;
-    font-size: 0.82rem;
-  }
-
-  .cat-bar-track {
-    height: 6px;
+  .mix-track {
+    height: 7px;
     border-radius: 999px;
-    background: var(--surface-3);
+    background: var(--bg-subtle);
     overflow: hidden;
+    margin-top: 0.35rem;
   }
 
-  .cat-bar-fill {
+  .mix-fill {
     height: 100%;
     border-radius: 999px;
-    background: var(--accent);
+    background: var(--pine);
   }
 
   @media (max-width: 960px) {
-    .detail-grid {
-      grid-template-columns: 1fr;
-    }
+    .audit-split { grid-template-columns: 1fr; }
   }
 </style>
 {% endblock %}
 
 {% block content %}
 
-  <div class="eco-page-head">
+  <div class="studio-head">
     <div>
-      <div class="eco-eyebrow">{{ org_name|default:"EcoTrack" }} · Department Audit</div>
-      <h1 class="eco-page-title">{{ dept.name }}</h1>
-      <p class="eco-page-subtitle">
-        {{ dept.location|default:"Unassigned location" }} · Manager: {{ dept.managed_by.username|default:"None" }}
-      </p>
+      <div class="studio-kicker">{{ org_name|default:"EcoTrack" }} · Division Audit</div>
+      <h1 class="studio-title">{{ dept.name }}</h1>
+      <p class="studio-subtitle">{{ dept.location|default:"Unassigned location" }} · Manager: {{ dept.managed_by.username|default:"None" }}</p>
     </div>
 
-    <div class="eco-head-actions">
-      <a href="{% url 'department_list' %}" class="eco-btn eco-btn-ghost eco-btn-sm">Back to Departments</a>
-      <a href="{% url 'manager_analytics' %}?dept_id={{ dept.id }}" class="eco-btn eco-btn-secondary eco-btn-sm">Open Charts</a>
-      <a href="?refresh=1" class="eco-btn eco-btn-primary eco-btn-sm">Refresh Brief</a>
+    <div class="studio-actions">
+      <a href="{% url 'department_list' %}" class="btn-studio btn-paper btn-sm">&larr; Departments</a>
+      <a href="{% url 'manager_analytics' %}?dept_id={{ dept.id }}" class="btn-studio btn-paper btn-sm">Full Charts</a>
+      <a href="?refresh=1" class="btn-studio btn-pine btn-sm">Refresh Brief</a>
     </div>
   </div>
 
-  <!-- Department KPI Strip -->
-  <section class="eco-stat-grid">
-    <div class="eco-stat">
-      <div class="eco-stat-top"><span class="eco-stat-label">All-Time Output</span></div>
-      <div class="eco-stat-value">{{ all_time_tco2 }}<span class="eco-stat-unit">tCO₂</span></div>
-      <div class="eco-stat-meta">Cumulative department footprint</div>
+  <!-- 3-Cell Metric Strip -->
+  <section class="metric-strip">
+    <div class="metric-cell">
+      <div class="metric-label">All-Time Output</div>
+      <div class="metric-val">{{ all_time_tco2 }}<span class="metric-unit">tCO₂</span></div>
+      <div class="metric-note">Cumulative division total</div>
     </div>
 
-    <div class="eco-stat">
-      <div class="eco-stat-top"><span class="eco-stat-label">Current Month</span></div>
-      <div class="eco-stat-value">{{ current_m_kg }}<span class="eco-stat-unit">kg CO₂</span></div>
-      <div class="eco-stat-meta">
-        <span class="eco-badge {% if delta_good %}ok{% else %}danger{% endif %}">{{ delta_str }}</span>
+    <div class="metric-cell">
+      <div class="metric-label">Current Month</div>
+      <div class="metric-val">{{ current_m_kg }}<span class="metric-unit">kg CO₂</span></div>
+      <div class="metric-note">
+        <span class="pill {% if delta_good %}ok{% else %}danger{% endif %}">{{ delta_str }}</span>
       </div>
     </div>
 
-    <div class="eco-stat">
-      <div class="eco-stat-top"><span class="eco-stat-label">Primary Driver</span></div>
-      <div class="eco-stat-value" style="font-size:1.4rem;">{{ top_category }}</div>
-      <div class="eco-stat-meta">{{ top_category_val }} kg CO₂ this month</div>
+    <div class="metric-cell">
+      <div class="metric-label">Primary Driver</div>
+      <div class="metric-val" style="font-size:1.35rem;">{{ top_category }}</div>
+      <div class="metric-note">{{ top_category_val }} kg CO₂ this month</div>
     </div>
   </section>
 
-  <!-- Chart + Category Breakdown -->
-  <section class="detail-grid">
-    <div class="eco-card">
-      <div class="eco-card-header">
+  <!-- Trend + Category Mix -->
+  <section class="audit-split">
+    <div class="sheet">
+      <div class="sheet-head">
         <div>
-          <div class="eco-card-title">6-Month Emissions Trend</div>
-          <div class="eco-card-subtitle">Monthly kg CO₂ output for {{ dept.name }}</div>
+          <div class="sheet-title">6-Month Emissions Trend</div>
+          <div class="sheet-sub">Monthly output for {{ dept.name }}</div>
         </div>
       </div>
-      <div class="eco-card-body">
+      <div class="sheet-body">
         <div style="position:relative;height:220px;width:100%;">
           <canvas id="deptDetailChart"></canvas>
         </div>
-        <div id="deptDetailScrubber" class="eco-scrubber"></div>
+        <div id="deptDetailScrubber" class="studio-scrubber"></div>
       </div>
     </div>
 
-    <div class="eco-card">
-      <div class="eco-card-header">
+    <div class="sheet">
+      <div class="sheet-head">
         <div>
-          <div class="eco-card-title">Current Month Breakdown</div>
-          <div class="eco-card-subtitle">Contribution by resource type</div>
+          <div class="sheet-title">Current Month Breakdown</div>
+          <div class="sheet-sub">Share by consumption source</div>
         </div>
       </div>
-      <div class="eco-card-body">
-        <div class="cat-breakdown-list">
+      <div class="sheet-body">
+        <div class="mix-list">
           {% for cat, val in category_totals.items %}
-            <div class="cat-bar-item">
-              <div class="cat-bar-top">
-                <span style="color:var(--text-primary);font-weight:500;">{{ cat }}</span>
-                <span class="mono" style="color:var(--text-secondary);font-size:0.8rem;">{{ val }} kg CO₂</span>
+            <div>
+              <div style="display:flex;justify-content:space-between;font-size:0.84rem;">
+                <span style="font-weight:600;color:var(--ink-1);">{{ cat }}</span>
+                <span class="mono" style="color:var(--ink-2);font-size:0.8rem;">{{ val }} kg CO₂</span>
               </div>
-              <div class="cat-bar-track">
-                <div class="cat-bar-fill" style="width:{% if top_category_val > 0 %}{% widthratio val top_category_val 100 %}%{% else %}0%{% endif %};"></div>
+              <div class="mix-track">
+                <div class="mix-fill" style="width:{% if top_category_val > 0 %}{% widthratio val top_category_val 100 %}%{% else %}0%{% endif %};"></div>
               </div>
             </div>
           {% endfor %}
@@ -137,31 +121,31 @@
   </section>
 
   <!-- Strategic Recommendations -->
-  <section class="eco-card" style="margin-bottom:1.5rem;">
-    <div class="eco-card-header">
+  <section class="sheet" style="margin-bottom:1.5rem;">
+    <div class="sheet-head">
       <div>
-        <div class="eco-card-title">Department Sustainability Brief</div>
-        <div class="eco-card-subtitle">Cached for 6 hours · generated from branch telemetry</div>
+        <div class="sheet-title">Division Sustainability Brief</div>
+        <div class="sheet-sub">Cached 6 hours · derived from division activity logs</div>
       </div>
-      <a href="?refresh=1" class="eco-btn eco-btn-secondary eco-btn-sm">Regenerate</a>
+      <a href="?refresh=1" class="btn-studio btn-paper btn-sm">Regenerate</a>
     </div>
-    <div class="eco-card-body">
-      <div class="eco-report" data-format-report data-raw-report="{{ ai_insight|escape }}">{{ ai_insight|linebreaksbr }}</div>
+    <div class="sheet-body">
+      <div class="report-grid" data-format-report data-raw-report="{{ ai_insight|escape }}">{{ ai_insight|linebreaksbr }}</div>
     </div>
   </section>
 
   <!-- Recent Logs -->
-  <section class="eco-card">
-    <div class="eco-card-header">
+  <section class="sheet">
+    <div class="sheet-head">
       <div>
-        <div class="eco-card-title">Recent Activity Entries</div>
-        <div class="eco-card-subtitle">Last 10 records submitted for {{ dept.name }}</div>
+        <div class="sheet-title">Recent Activity Entries</div>
+        <div class="sheet-sub">Last 10 records submitted for {{ dept.name }}</div>
       </div>
     </div>
 
     {% if recent_logs %}
-      <div class="eco-table-scroll">
-        <table class="eco-table">
+      <div class="ledger-scroll">
+        <table class="ledger-table">
           <thead>
             <tr>
               <th>Date</th>
@@ -175,22 +159,22 @@
             {% for log in recent_logs %}
               <tr>
                 <td class="mono" style="font-size:0.8rem;">{{ log.activity_date|date:"d M Y" }}</td>
-                <td><span class="eco-badge">{{ log.category }}</span></td>
-                <td class="mono" style="color:var(--text-secondary);">
+                <td><span class="pill">{{ log.category }}</span></td>
+                <td class="mono" style="color:var(--ink-2);">
                   {{ log.quantity }}
                   {% if log.category == 'Electricity' %}kWh{% elif log.category == 'Travel' %}km{% else %}L{% endif %}
                 </td>
-                <td style="color:var(--text-secondary);">{{ log.logged_by.username|default:"—" }}</td>
-                <td class="col-right mono" style="color:var(--accent);font-weight:600;">{{ log.emissions_amount }} kg</td>
+                <td style="color:var(--ink-2);">{{ log.logged_by.username|default:"—" }}</td>
+                <td class="col-right mono" style="color:var(--pine);font-weight:600;">{{ log.emissions_amount }} kg</td>
               </tr>
             {% endfor %}
           </tbody>
         </table>
       </div>
     {% else %}
-      <div class="eco-empty">
-        <div class="eco-empty-title">No logs recorded yet</div>
-        <p class="eco-empty-desc" style="margin-bottom:0;">Activity entries submitted by the branch manager will appear here.</p>
+      <div class="studio-empty">
+        <div class="studio-empty-title">No logs recorded yet</div>
+        <p class="studio-empty-desc" style="margin-bottom:0;">Activity logs submitted by this manager appear here automatically.</p>
       </div>
     {% endif %}
   </section>
@@ -207,8 +191,8 @@
 
     var ctx = canvas.getContext('2d');
     var grad = ctx.createLinearGradient(0, 0, 0, 220);
-    grad.addColorStop(0, 'rgba(52, 211, 153, 0.24)');
-    grad.addColorStop(1, 'rgba(52, 211, 153, 0)');
+    grad.addColorStop(0, 'rgba(16, 185, 129, 0.22)');
+    grad.addColorStop(1, 'rgba(16, 185, 129, 0)');
 
     var chart = new Chart(ctx, {
       type: 'line',
@@ -217,15 +201,15 @@
         datasets: [{
           label: 'CO₂ (kg)',
           data: data,
-          borderColor: '#34d399',
+          borderColor: '#0c6244',
           backgroundColor: grad,
-          borderWidth: 2,
-          pointBackgroundColor: '#34d399',
-          pointBorderColor: '#12171e',
+          borderWidth: 2.2,
+          pointBackgroundColor: '#0c6244',
+          pointBorderColor: '#ffffff',
           pointBorderWidth: 2,
           pointRadius: 3.5,
           fill: true,
-          tension: 0.35
+          tension: 0.34
         }]
       },
       options: {
@@ -235,11 +219,9 @@
         plugins: {
           legend: { display: false },
           tooltip: {
-            backgroundColor: '#171d26',
-            borderColor: 'rgba(255,255,255,0.12)',
-            borderWidth: 1,
-            titleColor: '#f1f5f9',
-            bodyColor: '#94a3b8',
+            backgroundColor: '#0f1814',
+            titleColor: '#f4f7f5',
+            bodyColor: '#cbd5d0',
             padding: 10,
             cornerRadius: 8
           }
@@ -247,13 +229,13 @@
         scales: {
           x: {
             grid: { display: false },
-            ticks: { color: '#64748b', font: { family: "'JetBrains Mono', monospace", size: 11 } },
+            ticks: { color: '#718079', font: { family: "'JetBrains Mono', monospace", size: 11 } },
             border: { display: false }
           },
           y: {
             beginAtZero: true,
-            grid: { color: 'rgba(255,255,255,0.04)' },
-            ticks: { color: '#64748b', font: { family: "'JetBrains Mono', monospace", size: 11 } },
+            grid: { color: 'rgba(15, 24, 20, 0.05)' },
+            ticks: { color: '#718079', font: { family: "'JetBrains Mono', monospace", size: 11 } },
             border: { display: false }
           }
         }
