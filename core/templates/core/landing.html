@@ -4,61 +4,51 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EcoTrack — Carbon Footprint Intelligence</title>
+  <title>EcoTrack — Corporate Carbon Accounting</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="{% static 'core/css/ecotrack.css' %}" />
 
   <style>
-    /* ------------------------------------------------------------------
-       Landing Page Architecture — Deep Slate & Muted Sage Emerald
-       ------------------------------------------------------------------ */
-    body.eco-landing {
+    body.landing-studio {
       background:
-        radial-gradient(1000px 540px at 50% -12%, rgba(52, 211, 153, 0.085), transparent 68%),
+        radial-gradient(880px 440px at 85% -8%, rgba(12, 98, 68, 0.08), transparent 65%),
         var(--bg-canvas);
     }
 
-    /* Navigation */
-    .landing-nav {
+    /* Sticky Studio Nav */
+    .land-nav {
       position: fixed;
       top: 0;
       left: 0;
       right: 0;
-      height: 64px;
+      height: 66px;
       z-index: 1000;
       border-bottom: 1px solid transparent;
-      transition: background-color 0.25s ease, border-color 0.25s ease, backdrop-filter 0.25s ease;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
     }
 
-    .landing-nav.scrolled {
-      background: rgba(11, 14, 17, 0.84);
+    .land-nav.scrolled {
+      background: rgba(243, 244, 241, 0.88);
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
-      border-bottom-color: var(--border-subtle);
+      border-bottom-color: var(--line);
     }
 
-    .landing-nav-inner {
-      max-width: 1180px;
+    .land-nav-inner {
+      max-width: 1280px;
       height: 100%;
       margin: 0 auto;
-      padding: 0 1.5rem;
+      padding: 0 1.75rem;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 1.5rem;
     }
 
-    .landing-brand {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.65rem;
-      text-decoration: none;
-    }
-
-    .landing-links {
+    .land-links {
       display: flex;
       align-items: center;
       gap: 2rem;
@@ -67,81 +57,65 @@
       padding: 0;
     }
 
-    .landing-links a {
-      font-size: 0.875rem;
+    .land-links a {
+      font-size: 0.86rem;
       font-weight: 500;
-      color: var(--text-secondary);
+      color: var(--ink-2);
       text-decoration: none;
-      transition: color 0.16s ease;
+      transition: color 0.14s ease;
     }
 
-    .landing-links a:hover {
-      color: var(--text-primary);
-    }
+    .land-links a:hover { color: var(--ink-1); }
 
-    .landing-nav-actions {
-      display: flex;
-      align-items: center;
-      gap: 0.65rem;
-    }
-
-    .mobile-menu-toggle {
+    .mobile-menu-btn {
       display: none;
       width: 36px;
       height: 36px;
       align-items: center;
       justify-content: center;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border-default);
-      background: var(--surface-1);
-      color: var(--text-primary);
+      border-radius: var(--r-sm);
+      border: 1px solid var(--line-strong);
+      background: var(--bg-paper);
+      color: var(--ink-1);
       cursor: pointer;
     }
 
-    /* Right-side interactive scroll scrub rail */
+    /* Vertical Scrub Rail */
     .eco-rail {
       position: fixed;
-      right: 1.5rem;
+      right: 1.35rem;
       top: 50%;
       transform: translateY(-50%);
-      z-index: 950;
+      z-index: 900;
       display: flex;
       align-items: center;
-      gap: 0.75rem;
+      gap: 0.65rem;
     }
 
     .eco-rail-labels {
       display: flex;
       flex-direction: column;
-      gap: 1.25rem;
+      gap: 1.1rem;
       text-align: right;
     }
 
     .eco-rail-stop {
-      font-size: 0.72rem;
-      font-weight: 500;
-      color: var(--text-faint);
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--ink-faint);
       text-decoration: none;
-      letter-spacing: 0.02em;
-      transition: color 0.18s ease, transform 0.18s ease;
-      cursor: pointer;
+      transition: color 0.15s ease;
     }
 
-    .eco-rail-stop:hover {
-      color: var(--text-secondary);
-    }
-
-    .eco-rail-stop.active {
-      color: var(--accent);
-      transform: translateX(-2px);
-    }
+    .eco-rail-stop:hover { color: var(--ink-2); }
+    .eco-rail-stop.active { color: var(--pine); }
 
     .eco-rail-track {
       position: relative;
       width: 3px;
-      height: 150px;
+      height: 140px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.08);
+      background: rgba(15, 24, 20, 0.12);
       cursor: ns-resize;
       touch-action: none;
     }
@@ -150,541 +124,322 @@
       position: absolute;
       inset: 0;
       border-radius: 999px;
-      background: linear-gradient(180deg, var(--accent-deep), var(--accent));
+      background: var(--pine);
       transform-origin: top center;
       transform: scaleY(0);
     }
 
-    @media (max-width: 1120px) {
-      .eco-rail {
-        display: none;
-      }
+    @media (max-width: 1220px) { .eco-rail { display: none; } }
+
+    /* Split Editorial Hero */
+    .hero-wrap {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 6.75rem 1.75rem 3.5rem;
+      display: grid;
+      grid-template-columns: 1.02fr 0.98fr;
+      gap: 3rem;
+      align-items: center;
     }
 
-    /* Hero */
-    .hero-section {
-      padding: 6.75rem 1.5rem 3.25rem;
-      max-width: 1180px;
-      margin: 0 auto;
+    .hero-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.28rem 0.75rem;
+      border-radius: 999px;
+      background: var(--bg-paper);
+      border: 1px solid var(--line);
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      font-weight: 500;
+      color: var(--pine);
+      margin-bottom: 1.35rem;
+    }
+
+    .hero-h1 {
+      font-size: clamp(2.5rem, 4.4vw, 3.85rem);
+      font-weight: 700;
+      line-height: 1.06;
+      letter-spacing: -0.035em;
+      color: var(--ink-1);
+    }
+
+    .hero-h1 em {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-weight: 400;
+      color: var(--pine);
+      letter-spacing: -0.01em;
     }
 
     .hero-copy {
-      max-width: 740px;
-      margin: 0 auto;
-      text-align: center;
+      margin: 1.25rem 0 1.85rem;
+      max-width: 500px;
+      font-size: 1.02rem;
+      line-height: 1.65;
+      color: var(--ink-2);
     }
 
-    .hero-kicker {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.5rem;
-      padding: 0.3rem 0.85rem;
-      border-radius: 999px;
-      background: var(--surface-1);
-      border: 1px solid var(--border-default);
-      font-size: 0.76rem;
-      font-weight: 500;
-      color: var(--text-secondary);
-      margin-bottom: 1.6rem;
-    }
-
-    .hero-kicker-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--accent);
-    }
-
-    .hero-title {
-      font-size: clamp(2.5rem, 5.2vw, 4.3rem);
-      font-weight: 700;
-      line-height: 1.07;
-      letter-spacing: -0.035em;
-      color: var(--text-primary);
-    }
-
-    .hero-title span {
-      color: var(--accent);
-    }
-
-    .hero-lead {
-      margin: 1.35rem auto 2rem;
-      max-width: 580px;
-      font-size: 1.0625rem;
-      line-height: 1.68;
-      color: var(--text-secondary);
-    }
-
-    .hero-cta-row {
+    .hero-actions {
       display: flex;
       align-items: center;
-      justify-content: center;
       gap: 0.75rem;
       flex-wrap: wrap;
+      margin-bottom: 2.25rem;
     }
 
-    /* Scroll-scrubbed product preview stage */
-    .hero-stage {
-      margin-top: 2.65rem;
-      perspective: 1400px;
-      --scrub: 0.5;
-    }
-
-    .stage-frame {
-      background: var(--surface-1);
-      border: 1px solid var(--border-default);
-      border-radius: var(--radius-xl);
-      box-shadow:
-        0 30px 90px rgba(0, 0, 0, 0.55),
-        inset 0 1px 0 rgba(255, 255, 255, 0.05);
-      overflow: hidden;
-      transform:
-        translateY(calc((1 - var(--scrub, 0.5)) * 18px))
-        scale(calc(0.96 + var(--scrub, 0.5) * 0.04));
-      transition: transform 0.08s linear;
-      will-change: transform;
-    }
-
-    .stage-chrome {
-      height: 44px;
-      padding: 0 1rem;
-      background: var(--bg-elevated);
-      border-bottom: 1px solid var(--border-subtle);
+    .hero-factors {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1rem;
-    }
-
-    .stage-dots {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .stage-dots span {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.12);
-    }
-
-    .stage-tabs {
-      display: inline-flex;
-      background: var(--surface-1);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-sm);
-      padding: 2px;
-      gap: 2px;
-    }
-
-    .stage-tab {
-      border: none;
-      background: transparent;
-      color: var(--text-muted);
-      font-size: 0.74rem;
-      font-weight: 500;
-      padding: 0.28rem 0.7rem;
-      border-radius: 4px;
-      cursor: pointer;
-      transition: background-color 0.15s ease, color 0.15s ease;
-    }
-
-    .stage-tab.active {
-      background: var(--surface-3);
-      color: var(--text-primary);
-    }
-
-    .stage-body {
-      padding: 1.5rem;
-      display: grid;
-      grid-template-columns: 1.25fr 0.75fr;
-      gap: 1.25rem;
-    }
-
-    .stage-panel {
-      background: var(--bg-elevated);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-lg);
-      padding: 1.15rem 1.25rem;
-    }
-
-    .stage-panel-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 1rem;
-    }
-
-    .stage-panel-title {
-      font-size: 0.85rem;
-      font-weight: 600;
-      color: var(--text-primary);
-    }
-
-    .stage-kpi-row {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 0.75rem;
-      margin-bottom: 1.1rem;
-    }
-
-    .stage-kpi {
-      padding: 0.75rem;
-      border-radius: var(--radius-md);
-      background: var(--surface-1);
-      border: 1px solid var(--border-subtle);
-    }
-
-    .stage-kpi-label {
-      font-size: 0.7rem;
-      color: var(--text-muted);
-    }
-
-    .stage-kpi-val {
-      margin-top: 0.25rem;
-      font-family: var(--font-mono);
-      font-size: 1.05rem;
-      font-weight: 600;
-      color: var(--text-primary);
-    }
-
-    .stage-dept-list {
-      display: flex;
-      flex-direction: column;
-      gap: 0.75rem;
-    }
-
-    .stage-dept-row {
-      display: flex;
-      flex-direction: column;
-      gap: 0.35rem;
-    }
-
-    .stage-dept-meta {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.78rem;
-      color: var(--text-secondary);
-    }
-
-    .stage-bar-track {
-      height: 6px;
-      border-radius: 999px;
-      background: var(--surface-2);
-      overflow: hidden;
-    }
-
-    .stage-bar-fill {
-      height: 100%;
-      border-radius: 999px;
-      background: var(--accent);
-      transition: width 0.45s var(--ease-out);
-    }
-
-    /* Emission factors ledger bar */
-    .factors-strip {
-      max-width: 1180px;
-      margin: 2.5rem auto 0;
-      padding: 0 1.5rem;
-    }
-
-    .factors-card {
-      background: var(--surface-1);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-lg);
-      padding: 1rem 1.35rem;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1rem;
       flex-wrap: wrap;
+      gap: 0.55rem 1.15rem;
+      padding-top: 1.35rem;
+      border-top: 1px solid var(--line);
     }
 
-    .factors-title {
-      font-size: 0.76rem;
-      font-weight: 600;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: var(--text-muted);
-    }
-
-    .factors-list {
-      display: flex;
-      align-items: center;
-      gap: 1.35rem;
-      flex-wrap: wrap;
-    }
-
-    .factor-item {
+    .hf-item {
       display: inline-flex;
       align-items: baseline;
       gap: 0.4rem;
-      font-size: 0.8125rem;
-      color: var(--text-secondary);
+      font-size: 0.8rem;
+      color: var(--ink-2);
     }
 
-    .factor-item code {
+    .hf-item code {
       font-family: var(--font-mono);
-      font-size: 0.78rem;
-      color: var(--accent);
-      background: var(--accent-soft);
-      padding: 0.12rem 0.42rem;
+      font-size: 0.74rem;
+      color: var(--pine);
+      background: rgba(12, 98, 68, 0.08);
+      padding: 0.1rem 0.4rem;
       border-radius: 4px;
     }
 
-    /* ------------------------------------------------------------------
-       Sticky Scroll-Scrubbed Storytelling Section (#platform)
-       ------------------------------------------------------------------ */
-    .scrub-story-wrap {
-      max-width: 1180px;
-      margin: 5rem auto 0;
-      padding: 0 1.5rem;
-      min-height: 205vh;
-      position: relative;
+    /* Hero Floating Obsidian Preview Deck */
+    .hero-deck {
+      padding: 1.5rem;
+      transform: translateY(calc((1 - var(--scrub, 0.5)) * 12px));
+      transition: transform 0.08s linear;
     }
 
-    .scrub-sticky {
-      position: sticky;
-      top: 88px;
-      display: grid;
-      grid-template-columns: 0.92fr 1.08fr;
-      gap: 2.5rem;
-      align-items: center;
-      padding: 2rem 0;
-    }
-
-    .story-eyebrow {
-      font-size: 0.74rem;
-      font-weight: 600;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--accent);
-      margin-bottom: 0.65rem;
-    }
-
-    .story-heading {
-      font-size: clamp(1.7rem, 3vw, 2.35rem);
-      font-weight: 700;
-      line-height: 1.15;
-      margin-bottom: 1.5rem;
-    }
-
-    .story-chapters {
-      display: flex;
-      flex-direction: column;
-      gap: 0.85rem;
-    }
-
-    .story-chapter {
-      padding: 1rem 1.15rem;
-      border-radius: var(--radius-md);
-      border: 1px solid var(--border-subtle);
-      background: rgba(18, 23, 30, 0.5);
-      cursor: pointer;
-      transition: border-color 0.22s ease, background-color 0.22s ease;
-    }
-
-    .story-chapter.active {
-      background: var(--surface-1);
-      border-color: var(--accent-border);
-    }
-
-    .story-chapter-top {
-      display: flex;
-      align-items: center;
-      gap: 0.65rem;
-    }
-
-    .story-num {
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      font-weight: 600;
-      color: var(--text-muted);
-    }
-
-    .story-chapter.active .story-num {
-      color: var(--accent);
-    }
-
-    .story-chapter-title {
-      font-family: var(--font-display);
-      font-size: 0.96rem;
-      font-weight: 600;
-      color: var(--text-primary);
-    }
-
-    .story-chapter-desc {
-      margin: 0.42rem 0 0;
-      font-size: 0.84rem;
-      color: var(--text-secondary);
-      line-height: 1.55;
-    }
-
-    /* Sticky Telemetry Monitor */
-    .story-monitor {
-      background: var(--surface-1);
-      border: 1px solid var(--border-default);
-      border-radius: var(--radius-xl);
-      padding: 1.4rem;
-      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.45);
-    }
-
-    .monitor-head {
+    .deck-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 1rem;
       padding-bottom: 1rem;
-      border-bottom: 1px solid var(--border-subtle);
+      border-bottom: 1px solid var(--obsidian-line);
     }
 
-    .monitor-chart-box {
-      margin: 1.15rem 0;
-      padding: 1rem;
-      border-radius: var(--radius-md);
-      background: var(--bg-elevated);
-      border: 1px solid var(--border-subtle);
-    }
-
-    .monitor-scrub-controls {
-      margin-top: 1rem;
-      padding-top: 0.9rem;
-      border-top: 1px solid var(--border-subtle);
-    }
-
-    /* Sections: Methodology & Workflow */
-    .landing-section {
-      max-width: 1180px;
-      margin: 6rem auto 0;
-      padding: 0 1.5rem;
-    }
-
-    .section-head-left {
-      max-width: 600px;
-      margin-bottom: 2.5rem;
-    }
-
-    .section-h2 {
-      font-size: clamp(1.75rem, 3vw, 2.3rem);
-      font-weight: 700;
-      line-height: 1.16;
-      margin-bottom: 0.65rem;
-    }
-
-    .section-sub {
-      color: var(--text-secondary);
-      font-size: 0.95rem;
-    }
-
-    .bento-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 1rem;
-    }
-
-    .bento-card {
-      background: var(--surface-1);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-lg);
-      padding: 1.65rem;
-      transition: border-color 0.2s ease, transform 0.2s var(--ease-out);
-    }
-
-    .bento-card:hover {
-      border-color: var(--border-default);
-      transform: translateY(-2px);
-    }
-
-    .bento-icon {
-      width: 38px;
-      height: 38px;
-      border-radius: var(--radius-sm);
-      background: var(--accent-soft);
-      border: 1px solid var(--accent-border);
-      color: var(--accent);
+    .deck-tabs {
       display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 1.1rem;
-    }
-
-    .bento-title {
-      font-size: 1.05rem;
-      font-weight: 600;
-      margin-bottom: 0.45rem;
-    }
-
-    .bento-desc {
-      margin: 0;
-      font-size: 0.875rem;
-      color: var(--text-secondary);
-      line-height: 1.6;
-    }
-
-    /* Workflow scrub line */
-    .workflow-wrap {
-      position: relative;
-      --scrub: 0;
-    }
-
-    .workflow-track {
-      height: 2px;
-      background: var(--border-subtle);
-      margin-bottom: 1.75rem;
+      background: rgba(255, 255, 255, 0.06);
       border-radius: 999px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .deck-tab {
+      border: none;
+      background: transparent;
+      color: #96a79f;
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 0.28rem 0.75rem;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .deck-tab.active {
+      background: #f3f4f1;
+      color: var(--obsidian-1);
+    }
+
+    .deck-kpis {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+      margin: 1.1rem 0;
+    }
+
+    .deck-kpi {
+      padding: 0.75rem 0.85rem;
+      border-radius: var(--r-md);
+      background: var(--obsidian-2);
+      border: 1px solid var(--obsidian-line);
+    }
+
+    .deck-kpi-l { font-size: 0.69rem; color: #8da097; }
+    .deck-kpi-v {
+      margin-top: 0.2rem;
+      font-family: var(--font-mono);
+      font-size: 1rem;
+      font-weight: 600;
+      color: #f4f7f5;
+    }
+
+    .deck-dept-rows {
+      margin-top: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--obsidian-line);
+    }
+
+    .deck-dept-line {
+      display: grid;
+      grid-template-columns: 130px 1fr 68px;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 0.78rem;
+      color: #cbd5d0;
+    }
+
+    .deck-bar-track {
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
       overflow: hidden;
     }
 
-    .workflow-track-fill {
+    .deck-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--emerald-bright);
+    }
+
+    /* Sticky Scroll-Scrub Showcase */
+    .scrub-section {
+      max-width: 1280px;
+      margin: 3.5rem auto 0;
+      padding: 0 1.75rem;
+      min-height: 195vh;
+    }
+
+    .scrub-sticky-box {
+      position: sticky;
+      top: 86px;
+      border-radius: var(--r-xl);
+      padding: 2.5rem;
+      display: grid;
+      grid-template-columns: 0.92fr 1.08fr;
+      gap: 2.5rem;
+      align-items: center;
+    }
+
+    .story-step {
+      padding: 0.95rem 1.1rem;
+      border-radius: var(--r-md);
+      border: 1px solid var(--obsidian-line);
+      background: rgba(255, 255, 255, 0.025);
+      cursor: pointer;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .story-step.active {
+      background: var(--obsidian-2);
+      border-color: rgba(52, 211, 153, 0.45);
+    }
+
+    .story-step-title {
+      font-family: var(--font-display);
+      font-size: 0.96rem;
+      font-weight: 600;
+      color: #f4f7f5;
+      margin-left: 0.45rem;
+    }
+
+    .story-step-desc {
+      margin: 0.35rem 0 0;
+      font-size: 0.84rem;
+      color: #9bb0a6;
+      line-height: 1.55;
+    }
+
+    .story-monitor-box {
+      padding: 1.35rem;
+      border-radius: var(--r-lg);
+      background: var(--obsidian-2);
+      border: 1px solid var(--obsidian-line);
+    }
+
+    /* Hairline Capabilities Strip */
+    .section-wrap {
+      max-width: 1280px;
+      margin: 5rem auto 0;
+      padding: 0 1.75rem;
+    }
+
+    .cap-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: var(--bg-paper);
+      border: 1px solid var(--line);
+      border-radius: var(--r-xl);
+      overflow: hidden;
+    }
+
+    .cap-col {
+      padding: 2rem;
+      border-right: 1px solid var(--line);
+    }
+
+    .cap-col:last-child { border-right: none; }
+
+    .cap-num {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--pine);
+      margin-bottom: 0.85rem;
+    }
+
+    .cap-title {
+      font-size: 1.12rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+    }
+
+    .cap-desc {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--ink-2);
+      line-height: 1.62;
+    }
+
+    /* Workflow Steps */
+    .flow-track {
+      height: 2px;
+      background: var(--line);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 1.75rem;
+    }
+
+    .flow-fill {
       height: 100%;
       width: 100%;
-      background: linear-gradient(90deg, var(--accent-deep), var(--accent));
+      background: var(--pine);
       transform-origin: left center;
       transform: scaleX(var(--scrub, 0.3));
     }
 
-    .workflow-grid {
+    .flow-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 1.25rem;
     }
 
-    .workflow-step {
-      background: var(--surface-1);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-lg);
-      padding: 1.5rem;
+    .flow-card {
+      padding: 1.6rem;
+      background: var(--bg-paper);
+      border: 1px solid var(--line);
+      border-radius: var(--r-lg);
     }
 
-    .workflow-step-num {
-      font-family: var(--font-mono);
-      font-size: 0.75rem;
-      font-weight: 600;
-      color: var(--accent);
-      margin-bottom: 0.75rem;
-    }
-
-    .workflow-step-title {
-      font-size: 1rem;
-      font-weight: 600;
-      margin-bottom: 0.45rem;
-    }
-
-    .workflow-step-desc {
-      margin: 0;
-      font-size: 0.855rem;
-      color: var(--text-secondary);
-    }
-
-    /* CTA & Footer */
-    .cta-panel {
-      background:
-        radial-gradient(600px 260px at 85% 0%, rgba(52, 211, 153, 0.09), transparent 70%),
-        var(--surface-1);
-      border: 1px solid var(--border-default);
-      border-radius: var(--radius-xl);
-      padding: 3rem 2.5rem;
+    /* Footer CTA */
+    .cta-box {
+      padding: 2.75rem;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -692,118 +447,107 @@
       flex-wrap: wrap;
     }
 
-    .landing-footer {
-      max-width: 1180px;
-      margin: 5rem auto 0;
-      padding: 2rem 1.5rem 2.75rem;
-      border-top: 1px solid var(--border-subtle);
+    .land-footer {
+      max-width: 1280px;
+      margin: 4.5rem auto 0;
+      padding: 1.85rem 1.75rem 2.75rem;
+      border-top: 1px solid var(--line);
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 1rem;
       flex-wrap: wrap;
       font-size: 0.82rem;
-      color: var(--text-muted);
+      color: var(--ink-3);
     }
 
-    .landing-footer-links {
+    .land-footer-links {
       display: flex;
       gap: 1.5rem;
       list-style: none;
-      padding: 0;
       margin: 0;
+      padding: 0;
     }
 
-    .landing-footer-links a {
-      color: var(--text-secondary);
+    .land-footer-links a {
+      color: var(--ink-2);
       text-decoration: none;
     }
 
-    .landing-footer-links a:hover {
-      color: var(--text-primary);
-    }
-
-    /* Responsive */
-    @media (max-width: 900px) {
-      .stage-body,
-      .scrub-sticky,
-      .bento-grid,
-      .workflow-grid {
+    @media (max-width: 980px) {
+      .hero-wrap,
+      .scrub-sticky-box,
+      .cap-strip,
+      .flow-grid {
         grid-template-columns: 1fr;
       }
-      .scrub-story-wrap {
-        min-height: auto;
-      }
-      .scrub-sticky {
-        position: static;
-      }
-      .landing-links {
-        display: none;
-      }
-      .landing-links.mobile-open {
+      .scrub-section { min-height: auto; }
+      .scrub-sticky-box { position: static; padding: 1.5rem; }
+      .cap-col { border-right: none; border-bottom: 1px solid var(--line); }
+      .cap-col:last-child { border-bottom: none; }
+      .land-links { display: none; }
+      .land-links.open {
         display: flex;
         flex-direction: column;
         position: absolute;
-        top: 64px;
-        left: 0;
-        right: 0;
-        padding: 1rem 1.5rem;
-        background: rgba(11, 14, 17, 0.96);
-        border-bottom: 1px solid var(--border-subtle);
+        top: 66px;
+        left: 1rem;
+        right: 1rem;
+        padding: 1rem 1.25rem;
+        border-radius: var(--r-lg);
+        background: var(--bg-paper);
+        border: 1px solid var(--line-strong);
+        box-shadow: 0 18px 40px rgba(15, 24, 20, 0.14);
         gap: 0.85rem;
       }
-      .mobile-menu-toggle {
-        display: inline-flex;
-      }
-      .stage-kpi-row {
-        grid-template-columns: 1fr;
-      }
+      .mobile-menu-btn { display: inline-flex; }
+      .deck-kpis { grid-template-columns: 1fr; }
+      .deck-dept-line { grid-template-columns: 105px 1fr 56px; }
     }
   </style>
 </head>
-<body class="eco-landing">
+<body class="landing-studio">
 
-  <!-- Top scroll progress hairline -->
   <div class="eco-scroll-progress" aria-hidden="true">
     <div class="eco-scroll-progress-bar"></div>
   </div>
 
-  <!-- Right-edge interactive scroll scrub rail -->
-  <aside class="eco-rail" aria-label="Page scroll scrubber">
+  <!-- Right Scroll Scrub Rail -->
+  <aside class="eco-rail" aria-label="Scroll navigation scrubber">
     <div class="eco-rail-labels">
       <a class="eco-rail-stop active" data-rail-target="overview" href="#overview">Overview</a>
-      <a class="eco-rail-stop" data-rail-target="platform" href="#platform">Telemetry</a>
-      <a class="eco-rail-stop" data-rail-target="methodology" href="#methodology">Capabilities</a>
+      <a class="eco-rail-stop" data-rail-target="telemetry" href="#telemetry">Telemetry</a>
+      <a class="eco-rail-stop" data-rail-target="capabilities" href="#capabilities">Platform</a>
       <a class="eco-rail-stop" data-rail-target="workflow" href="#workflow">Workflow</a>
     </div>
-    <div class="eco-rail-track" id="ecoRailTrack" title="Drag or click to scrub page">
+    <div class="eco-rail-track" id="ecoRailTrack" title="Drag or click to scrub">
       <div class="eco-rail-fill" id="ecoRailFill"></div>
     </div>
   </aside>
 
   <!-- Navigation -->
-  <nav class="landing-nav" id="landingNav">
-    <div class="landing-nav-inner">
-      <a href="#overview" class="landing-brand">
-        <span class="eco-brand-mark">
+  <nav class="land-nav" id="landNav">
+    <div class="land-nav-inner">
+      <a href="#overview" class="studio-brand">
+        <span class="studio-mark">
           <svg width="16" height="16" viewBox="0 0 18 18" fill="none">
             <path d="M3 13.5C3 8.5 7 4.5 14 4.5c0 7-4 11-9.5 11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
             <path d="M3.5 14L10 7.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
           </svg>
         </span>
-        <span class="eco-brand-wordmark">Eco<span>Track</span></span>
+        <span class="studio-wordmark">Eco<span>Track</span></span>
       </a>
 
-      <ul class="landing-links" id="landingLinks">
-        <li><a href="#platform">Telemetry</a></li>
-        <li><a href="#methodology">Capabilities</a></li>
+      <ul class="land-links" id="landLinks">
+        <li><a href="#telemetry">Telemetry</a></li>
+        <li><a href="#capabilities">Platform</a></li>
         <li><a href="#workflow">Workflow</a></li>
       </ul>
 
-      <div class="landing-nav-actions">
-        <a href="{% url 'login' %}" class="eco-btn eco-btn-ghost eco-btn-sm">Sign in</a>
-        <a href="{% url 'register' %}" class="eco-btn eco-btn-primary eco-btn-sm">Get Started</a>
-        <button type="button" class="mobile-menu-toggle" id="mobileMenuBtn" aria-label="Toggle menu">
+      <div style="display:flex;align-items:center;gap:0.55rem;">
+        <a href="{% url 'login' %}" class="btn-studio btn-paper btn-sm">Sign in</a>
+        <a href="{% url 'register' %}" class="btn-studio btn-pine btn-sm">Get Started</a>
+        <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Menu">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
             <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
           </svg>
@@ -812,343 +556,266 @@
     </div>
   </nav>
 
-  <!-- Hero + Scroll-Scrubbed Product Stage -->
-  <header class="hero-section" id="overview">
-    <div class="hero-copy">
-      <div class="hero-kicker">
-        <span class="hero-kicker-dot"></span>
-        GHG Protocol Aligned · Multi-Department Carbon Ledger
-      </div>
-      <h1 class="hero-title">
-        Carbon accounting built for <span>operational clarity.</span>
+  <!-- Split Hero -->
+  <header class="hero-wrap" id="overview">
+    <div>
+      <div class="hero-tag">GHG Protocol Aligned · Carbon Ledger</div>
+      <h1 class="hero-h1">
+        Corporate carbon accounting with <em>operational clarity.</em>
       </h1>
-      <p class="hero-lead">
-        Capture branch-level electricity, fuel, water, and travel usage without spreadsheet friction.
-        EcoTrack converts raw consumption into audited CO₂e metrics and actionable reduction budgets.
+      <p class="hero-copy">
+        Consolidate branch electricity, fuel, water, and corporate travel logs into one verifiable ledger.
+        Calculate CO₂e automatically and govern monthly reduction caps across every division.
       </p>
-      <div class="hero-cta-row">
-        <a href="{% url 'register' %}" class="eco-btn eco-btn-primary">
-          Register Organization
+      <div class="hero-actions">
+        <a href="{% url 'register' %}" class="btn-studio btn-pine">
+          Create Organization
           <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
             <path d="M2 7h10M8 3l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
         </a>
-        <a href="#platform" class="eco-btn eco-btn-secondary">Explore Telemetry</a>
+        <a href="{% url 'login' %}" class="btn-studio btn-paper">Sign in to Workspace</a>
+      </div>
+
+      <div class="hero-factors">
+        <span class="hf-item">Electricity <code>0.85 kg/kWh</code></span>
+        <span class="hf-item">Petrol <code>2.31 kg/L</code></span>
+        <span class="hf-item">Diesel <code>2.68 kg/L</code></span>
+        <span class="hf-item">Water <code>0.30 kg/L</code></span>
+        <span class="hf-item">Travel <code>0.18 kg/km</code></span>
       </div>
     </div>
 
-    <!-- Scroll-Scrubbed Product Preview -->
-    <div class="hero-stage" data-scrub="viewport" id="heroStage">
-      <div class="stage-frame">
-        <div class="stage-chrome">
-          <div class="stage-dots">
-            <span></span><span></span><span></span>
-          </div>
-          <div class="stage-tabs" role="tablist">
-            <button type="button" class="stage-tab active" data-preview-mode="org">Executive Ledger</button>
-            <button type="button" class="stage-tab" data-preview-mode="branch">Department View</button>
-          </div>
-          <span class="mono" style="font-size:0.72rem;color:var(--text-muted);" id="stageScopeLabel">ORG · Q3 AUDIT</span>
+    <!-- Scroll-Scrubbed Obsidian Contrast Deck -->
+    <div class="obsidian-deck hero-deck" data-scrub="viewport">
+      <div class="deck-top">
+        <div>
+          <div style="font-size:0.86rem;font-weight:600;color:#f4f7f5;" id="deckTitle">Organization Carbon Cap</div>
+          <div class="mono" style="font-size:0.72rem;color:#8da097;" id="deckSub">ROLLING 6-MONTH LEDGER</div>
         </div>
+        <div class="deck-tabs" role="tablist">
+          <button type="button" class="deck-tab active" data-mode="org">Org Ledger</button>
+          <button type="button" class="deck-tab" data-mode="branch">Branch Log</button>
+        </div>
+      </div>
 
-        <div class="stage-body">
-          <div class="stage-panel">
-            <div class="stage-panel-head">
-              <div>
-                <div class="stage-panel-title" id="stageChartTitle">6-Month Emissions Trajectory</div>
-                <div style="font-size:0.74rem;color:var(--text-muted);" id="stageChartSub">Aggregated kg CO₂e across active departments</div>
-              </div>
-              <span class="eco-badge ok" id="stageTrendBadge">↓ 14.2% MoM</span>
-            </div>
+      <div class="deck-kpis">
+        <div class="deck-kpi">
+          <div class="deck-kpi-l" id="dkL1">All-Time Total</div>
+          <div class="deck-kpi-v" id="dkV1">16.29 tCO₂</div>
+        </div>
+        <div class="deck-kpi">
+          <div class="deck-kpi-l" id="dkL2">Active Cap Used</div>
+          <div class="deck-kpi-v" id="dkV2" style="color:#34d399;">37.7%</div>
+        </div>
+        <div class="deck-kpi">
+          <div class="deck-kpi-l" id="dkL3">Departments</div>
+          <div class="deck-kpi-v" id="dkV3">6 Active</div>
+        </div>
+      </div>
 
-            <div class="stage-kpi-row">
-              <div class="stage-kpi">
-                <div class="stage-kpi-label" id="kpiLabel1">All-Time Output</div>
-                <div class="stage-kpi-val" id="kpiVal1">12.18 tCO₂</div>
-              </div>
-              <div class="stage-kpi">
-                <div class="stage-kpi-label" id="kpiLabel2">Active Carbon Cap</div>
-                <div class="stage-kpi-val" id="kpiVal2">37.6%</div>
-              </div>
-              <div class="stage-kpi">
-                <div class="stage-kpi-label" id="kpiLabel3">Reporting Units</div>
-                <div class="stage-kpi-val" id="kpiVal3">5 Depts</div>
-              </div>
-            </div>
+      <svg viewBox="0 0 480 118" width="100%" height="118" style="display:block;overflow:visible;">
+        <defs>
+          <linearGradient id="heroCurveGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#34d399" stop-opacity="0.26" />
+            <stop offset="100%" stop-color="#34d399" stop-opacity="0" />
+          </linearGradient>
+        </defs>
+        <line x1="0" y1="22" x2="480" y2="22" stroke="rgba(255,255,255,0.06)" />
+        <line x1="0" y1="60" x2="480" y2="60" stroke="rgba(255,255,255,0.06)" />
+        <line x1="0" y1="98" x2="480" y2="98" stroke="rgba(255,255,255,0.06)" />
+        <path d="M10 24 C78 28, 120 44, 174 52 C230 60, 286 82, 344 74 C402 66, 434 84, 470 88 L470 108 L10 108 Z"
+              fill="url(#heroCurveGrad)" />
+        <path data-scrub-draw data-scrub-start="0" data-scrub-end="0.55" data-scrub-min="0.6"
+              d="M10 24 C78 28, 120 44, 174 52 C230 60, 286 82, 344 74 C402 66, 434 84, 470 88"
+              fill="none" stroke="#34d399" stroke-width="2.4" stroke-linecap="round" />
+        <circle cx="470" cy="88" r="4.5" fill="#ffffff" stroke="#34d399" stroke-width="2.2" />
+      </svg>
 
-            <!-- Scroll-drawn SVG trajectory -->
-            <svg viewBox="0 0 520 135" width="100%" height="135" style="display:block;overflow:visible;">
-              <defs>
-                <linearGradient id="heroChartFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#34d399" stop-opacity="0.22" />
-                  <stop offset="100%" stop-color="#34d399" stop-opacity="0" />
-                </linearGradient>
-              </defs>
-              <line x1="0" y1="25" x2="520" y2="25" stroke="rgba(255,255,255,0.05)" />
-              <line x1="0" y1="65" x2="520" y2="65" stroke="rgba(255,255,255,0.05)" />
-              <line x1="0" y1="105" x2="520" y2="105" stroke="rgba(255,255,255,0.05)" />
-              <path id="stageAreaPath"
-                    d="M12 22 C88 26, 118 46, 178 52 C240 58, 286 84, 344 80 C406 76, 444 96, 508 102 L508 122 L12 122 Z"
-                    fill="url(#heroChartFill)" />
-              <path id="stageLinePath"
-                    data-scrub-draw
-                    data-scrub-start="0"
-                    data-scrub-end="0.55"
-                    data-scrub-min="0.52"
-                    d="M12 22 C88 26, 118 46, 178 52 C240 58, 286 84, 344 80 C406 76, 444 96, 508 102"
-                    fill="none"
-                    stroke="#34d399"
-                    stroke-width="2.2"
-                    stroke-linecap="round" />
-              <circle cx="178" cy="52" r="3.5" fill="#0e1217" stroke="#34d399" stroke-width="2" />
-              <circle cx="344" cy="80" r="3.5" fill="#0e1217" stroke="#34d399" stroke-width="2" />
-              <circle cx="508" cy="102" r="4.5" fill="#f1f5f9" stroke="#34d399" stroke-width="2.2" />
-            </svg>
-          </div>
-
-          <div class="stage-panel">
-            <div class="stage-panel-head">
-              <div class="stage-panel-title" id="stageRightTitle">Department Intensity</div>
-              <span class="mono" style="font-size:0.72rem;color:var(--text-muted);">kg CO₂</span>
-            </div>
-            <div class="stage-dept-list" id="stageDeptList">
-              <div class="stage-dept-row">
-                <div class="stage-dept-meta"><span>Logistics & Fleet</span><span class="mono">3,484</span></div>
-                <div class="stage-bar-track"><div class="stage-bar-fill" style="width:84%;"></div></div>
-              </div>
-              <div class="stage-dept-row">
-                <div class="stage-dept-meta"><span>Engineering HQ</span><span class="mono">2,610</span></div>
-                <div class="stage-bar-track"><div class="stage-bar-fill" style="width:63%;background:#38bdf8;"></div></div>
-              </div>
-              <div class="stage-dept-row">
-                <div class="stage-dept-meta"><span>Manufacturing East</span><span class="mono">1,940</span></div>
-                <div class="stage-bar-track"><div class="stage-bar-fill" style="width:47%;background:#f59e0b;"></div></div>
-              </div>
-              <div class="stage-dept-row">
-                <div class="stage-dept-meta"><span>Operations & Admin</span><span class="mono">1,120</span></div>
-                <div class="stage-bar-track"><div class="stage-bar-fill" style="width:28%;background:#a78bfa;"></div></div>
-              </div>
-            </div>
-          </div>
+      <div class="deck-dept-rows">
+        <div class="deck-dept-line">
+          <span>Logistics Fleet</span>
+          <div class="deck-bar-track"><div class="deck-bar-fill" style="width:82%;"></div></div>
+          <span class="mono" style="text-align:right;">3,484 kg</span>
+        </div>
+        <div class="deck-dept-line">
+          <span>Engineering HQ</span>
+          <div class="deck-bar-track"><div class="deck-bar-fill" style="width:62%;background:#38bdf8;"></div></div>
+          <span class="mono" style="text-align:right;">2,610 kg</span>
+        </div>
+        <div class="deck-dept-line">
+          <span>Operations Hub</span>
+          <div class="deck-bar-track"><div class="deck-bar-fill" style="width:39%;background:#fbbf24;"></div></div>
+          <span class="mono" style="text-align:right;">1,640 kg</span>
         </div>
       </div>
     </div>
   </header>
 
-  <!-- Verified Emission Factors Strip -->
-  <section class="factors-strip eco-reveal">
-    <div class="factors-card">
-      <span class="factors-title">Built-in Conversion Factors</span>
-      <div class="factors-list">
-        <span class="factor-item">Electricity <code>0.85 kg/kWh</code></span>
-        <span class="factor-item">Petrol <code>2.31 kg/L</code></span>
-        <span class="factor-item">Diesel <code>2.68 kg/L</code></span>
-        <span class="factor-item">Water <code>0.30 kg/L</code></span>
-        <span class="factor-item">Travel <code>0.18 kg/km</code></span>
-      </div>
-    </div>
-  </section>
-
-  <!-- Sticky Scroll-Scrubbed Telemetry Story -->
-  <section class="scrub-story-wrap" id="platform" data-scrub="sticky">
-    <div class="scrub-sticky">
+  <!-- Sticky Scroll-Scrubbed Telemetry Deck -->
+  <section class="scrub-section" id="telemetry" data-scrub="sticky">
+    <div class="obsidian-deck scrub-sticky-box">
       <div>
-        <div class="story-eyebrow">Interactive Telemetry</div>
-        <h2 class="story-heading">Scrub across every operational month.</h2>
-        <div class="story-chapters" id="storyChapters">
-          <div class="story-chapter active" data-chapter="0">
-            <div class="story-chapter-top">
-              <span class="story-num">01</span>
-              <span class="story-chapter-title">Automated Activity Conversion</span>
+        <div class="mono" style="font-size:0.72rem;letter-spacing:0.08em;text-transform:uppercase;color:#34d399;margin-bottom:0.65rem;">
+          Scroll-Driven Telemetry
+        </div>
+        <h2 style="font-size:clamp(1.65rem,2.9vw,2.3rem);line-height:1.15;margin-bottom:1.4rem;">
+          Inspect every reporting month in motion.
+        </h2>
+
+        <div style="display:flex;flex-direction:column;gap:0.75rem;" id="storySteps">
+          <div class="story-step active" data-step="0">
+            <div>
+              <span class="mono" style="font-size:0.72rem;color:#34d399;">01</span>
+              <span class="story-step-title">Resource Intake &amp; Auto-Factors</span>
             </div>
-            <p class="story-chapter-desc">
-              Department heads enter raw utility bills, fuel receipts, or travel logs. Emissions are calculated deterministically on save.
-            </p>
+            <p class="story-step-desc">Branch heads submit utility, fuel, and mileage volumes; server models compute exact CO₂e.</p>
           </div>
-          <div class="story-chapter" data-chapter="1">
-            <div class="story-chapter-top">
-              <span class="story-num">02</span>
-              <span class="story-chapter-title">Continuous Trend Scrubbing</span>
+          <div class="story-step" data-step="1">
+            <div>
+              <span class="mono" style="font-size:0.72rem;color:#34d399;">02</span>
+              <span class="story-step-title">Interactive Month Scrubbing</span>
             </div>
-            <p class="story-chapter-desc">
-              Inspect month-over-month shifts across six-month windows to isolate seasonal spikes in diesel, electricity, or corporate travel.
-            </p>
+            <p class="story-step-desc">Scrub across six-month windows to pinpoint seasonal diesel surges or electricity reductions.</p>
           </div>
-          <div class="story-chapter" data-chapter="2">
-            <div class="story-chapter-top">
-              <span class="story-num">03</span>
-              <span class="story-chapter-title">Carbon Budget Enforcement</span>
+          <div class="story-step" data-step="2">
+            <div>
+              <span class="mono" style="font-size:0.72rem;color:#34d399;">03</span>
+              <span class="story-step-title">Target Headroom &amp; Briefs</span>
             </div>
-            <p class="story-chapter-desc">
-              Measure live departmental totals against executive reduction caps with automated threshold warnings and AI strategic briefs.
-            </p>
+            <p class="story-step-desc">Compare live monthly output against executive carbon budgets and generate strategic action memos.</p>
           </div>
         </div>
       </div>
 
-      <!-- Sticky Live Scrub Monitor -->
-      <div class="story-monitor">
-        <div class="monitor-head">
+      <div class="story-monitor-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
           <div>
-            <div style="font-size:0.9rem;font-weight:600;color:var(--text-primary);">Monthly Telemetry Scrub</div>
-            <div style="font-size:0.76rem;color:var(--text-muted);" id="storyPhaseLabel">Phase 01 · Source Capture</div>
+            <div style="font-size:0.9rem;font-weight:600;color:#f4f7f5;">Monthly Ledger Scrub</div>
+            <div class="mono" style="font-size:0.72rem;color:#8da097;" id="storyPhaseText">PHASE 01 · SOURCE CAPTURE</div>
           </div>
-          <span class="eco-badge ok" id="storyReadoutVal">2,263 kg CO₂</span>
+          <span class="pill dark-ok" id="storyTotalBadge">4,491 kg CO₂</span>
         </div>
 
-        <div class="monitor-chart-box">
-          <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:0.75rem;">
-            <span class="mono" style="font-size:0.76rem;color:var(--text-secondary);" id="storyMonthName">Sep 2026</span>
-            <span class="mono" style="font-size:0.74rem;color:var(--accent);" id="storyBudgetPct">37.7% of monthly cap</span>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:0.6rem;">
+          <span class="mono" style="font-size:0.8rem;color:#cbd5d0;" id="storyMonthText">Jul 2026</span>
+          <span class="mono" style="font-size:0.75rem;color:#34d399;" id="storyCapText">74.8% of cap</span>
+        </div>
+
+        <svg viewBox="0 0 460 132" width="100%" height="132" style="display:block;">
+          <line x1="0" y1="26" x2="460" y2="26" stroke="rgba(255,255,255,0.06)" />
+          <line x1="0" y1="70" x2="460" y2="70" stroke="rgba(255,255,255,0.06)" />
+          <line x1="0" y1="114" x2="460" y2="114" stroke="rgba(255,255,255,0.06)" />
+          <path d="M22 30 L106 44 L190 76 L274 96 L358 60 L438 78" fill="none" stroke="#34d399" stroke-width="2.4" stroke-linecap="round" />
+          <line id="storyLineMarker" x1="22" y1="14" x2="22" y2="122" stroke="rgba(255,255,255,0.22)" stroke-dasharray="3 3" />
+          <circle id="storyDotMarker" cx="22" cy="30" r="5.5" fill="#ffffff" stroke="#34d399" stroke-width="2.5" />
+        </svg>
+
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:0.6rem;margin:0.85rem 0 1rem;">
+          <div style="padding:0.6rem 0.75rem;border-radius:var(--r-sm);background:rgba(255,255,255,0.04);border:1px solid var(--obsidian-line);">
+            <div style="font-size:0.68rem;color:#8da097;">Electricity</div>
+            <div class="mono" style="font-size:0.84rem;color:#f4f7f5;" id="storyElec">1,340 kg</div>
           </div>
-
-          <svg viewBox="0 0 460 140" width="100%" height="140" style="display:block;">
-            <line x1="0" y1="30" x2="460" y2="30" stroke="rgba(255,255,255,0.05)" />
-            <line x1="0" y1="75" x2="460" y2="75" stroke="rgba(255,255,255,0.05)" />
-            <line x1="0" y1="120" x2="460" y2="120" stroke="rgba(255,255,255,0.05)" />
-            <path d="M20 34 L104 48 L188 78 L272 96 L356 64 L440 82"
-                  fill="none" stroke="rgba(52,211,153,0.28)" stroke-width="2" stroke-linecap="round" />
-            <path id="storyActivePath"
-                  d="M20 34 L104 48 L188 78 L272 96 L356 64 L440 82"
-                  fill="none" stroke="#34d399" stroke-width="2.5" stroke-linecap="round" />
-            <line id="storyCrosshair" x1="440" y1="14" x2="440" y2="125" stroke="rgba(255,255,255,0.16)" stroke-dasharray="3 3" />
-            <circle id="storyDot" cx="440" cy="82" r="5.5" fill="#f1f5f9" stroke="#34d399" stroke-width="2.5" />
-          </svg>
-
-          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:0.6rem;margin-top:0.75rem;">
-            <div style="padding:0.55rem 0.7rem;border-radius:var(--radius-sm);background:var(--surface-1);border:1px solid var(--border-subtle);">
-              <div style="font-size:0.68rem;color:var(--text-muted);">Electricity</div>
-              <div class="mono" style="font-size:0.82rem;color:var(--text-primary);" id="storyCatElec">810 kg</div>
-            </div>
-            <div style="padding:0.55rem 0.7rem;border-radius:var(--radius-sm);background:var(--surface-1);border:1px solid var(--border-subtle);">
-              <div style="font-size:0.68rem;color:var(--text-muted);">Fleet Fuel</div>
-              <div class="mono" style="font-size:0.82rem;color:var(--text-primary);" id="storyCatFuel">1,240 kg</div>
-            </div>
-            <div style="padding:0.55rem 0.7rem;border-radius:var(--radius-sm);background:var(--surface-1);border:1px solid var(--border-subtle);">
-              <div style="font-size:0.68rem;color:var(--text-muted);">Travel</div>
-              <div class="mono" style="font-size:0.82rem;color:var(--text-primary);" id="storyCatTravel">213 kg</div>
-            </div>
+          <div style="padding:0.6rem 0.75rem;border-radius:var(--r-sm);background:rgba(255,255,255,0.04);border:1px solid var(--obsidian-line);">
+            <div style="font-size:0.68rem;color:#8da097;">Fleet Fuel</div>
+            <div class="mono" style="font-size:0.84rem;color:#f4f7f5;" id="storyFuel">2,650 kg</div>
+          </div>
+          <div style="padding:0.6rem 0.75rem;border-radius:var(--r-sm);background:rgba(255,255,255,0.04);border:1px solid var(--obsidian-line);">
+            <div style="font-size:0.68rem;color:#8da097;">Travel</div>
+            <div class="mono" style="font-size:0.84rem;color:#f4f7f5;" id="storyTravel">501 kg</div>
           </div>
         </div>
 
-        <div class="monitor-scrub-controls">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.45rem;">
-            <span style="font-size:0.74rem;color:var(--text-muted);font-weight:500;">Scroll page or drag to scrub timeline</span>
-            <span class="mono" style="font-size:0.72rem;color:var(--text-secondary);" id="storyScrubIndex">06 / 06</span>
+        <div class="studio-scrubber dark" style="margin-top:0;">
+          <div class="scrubber-head">
+            <span class="scrubber-kicker">Scroll or Drag Scrubber</span>
+            <span class="mono" style="font-size:0.74rem;color:#cbd5d0;" id="storyStepIndex">01 / 06</span>
           </div>
-          <input type="range" min="0" max="5" step="0.01" value="5" class="eco-scrub-range" id="storyManualRange" aria-label="Scrub telemetry timeline" />
+          <input type="range" min="0" max="5" step="0.01" value="0" class="scrub-range" id="storySlider" aria-label="Scrub telemetry months" />
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Methodology / Capabilities -->
-  <section class="landing-section" id="methodology">
-    <div class="section-head-left eco-reveal">
-      <div class="story-eyebrow">Platform Capabilities</div>
-      <h2 class="section-h2">Built for finance-grade environmental reporting.</h2>
-      <p class="section-sub">Every calculation, department boundary, and reduction target follows clear organizational roles.</p>
+  <!-- Hairline Capabilities Strip -->
+  <section class="section-wrap eco-reveal" id="capabilities">
+    <div style="max-width:580px;margin-bottom:2rem;">
+      <div class="studio-kicker">Platform Architecture</div>
+      <h2 style="font-size:clamp(1.65rem,2.8vw,2.2rem);line-height:1.15;">
+        Built for auditability, not vanity dashboards.
+      </h2>
     </div>
 
-    <div class="bento-grid">
-      <article class="bento-card eco-reveal">
-        <div class="bento-icon">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
-          </svg>
-        </div>
-        <h3 class="bento-title">Deterministic Activity Ledger</h3>
-        <p class="bento-desc">Managers record raw kWh, litres, or kilometres. Server-side emission factors compute CO₂e automatically on every write.</p>
-      </article>
-
-      <article class="bento-card eco-reveal">
-        <div class="bento-icon">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="10" width="4" height="10" rx="1" />
-            <rect x="10" y="6" width="4" height="14" rx="1" />
-            <rect x="17" y="3" width="4" height="17" rx="1" />
-          </svg>
-        </div>
-        <h3 class="bento-title">Department Benchmarking</h3>
-        <p class="bento-desc">Rank organizational divisions by cumulative footprint, monitor monthly reporting compliance, and drill down into branch drivers.</p>
-      </article>
-
-      <article class="bento-card eco-reveal">
-        <div class="bento-icon">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="9" />
-            <path d="M12 7v5l3 2" />
-          </svg>
-        </div>
-        <h3 class="bento-title">Live Carbon Cap Tracking</h3>
-        <p class="bento-desc">Define time-bound reduction ceilings in kg CO₂ and track live utilization before departments overrun their budget.</p>
-      </article>
-
-      <article class="bento-card eco-reveal">
-        <div class="bento-icon">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M4 19h16M4 15l4-4 4 3 6-7" />
-          </svg>
-        </div>
-        <h3 class="bento-title">Strategic Diagnostics & CSV</h3>
-        <p class="bento-desc">Generate structured executive summaries from live telemetry and export audit-ready departmental ledgers to CSV anytime.</p>
-      </article>
+    <div class="cap-strip">
+      <div class="cap-col">
+        <div class="cap-num">01 · LEDGER</div>
+        <h3 class="cap-title">Role-Scoped Portals</h3>
+        <p class="cap-desc">Organization administrators oversee multi-branch rankings and carbon budgets while managers log localized consumption.</p>
+      </div>
+      <div class="cap-col">
+        <div class="cap-num">02 · TELEMETRY</div>
+        <h3 class="cap-title">Live Impact Previews</h3>
+        <p class="cap-desc">Managers see real-time kg CO₂e calculations as they enter kWh, fuel litres, or travel kilometres prior to saving.</p>
+      </div>
+      <div class="cap-col">
+        <div class="cap-num">03 · REPORTING</div>
+        <h3 class="cap-title">AI Briefs &amp; CSV Exports</h3>
+        <p class="cap-desc">Generate structured 3-part executive briefings from real database telemetry and export clean departmental CSV audits.</p>
+      </div>
     </div>
   </section>
 
   <!-- Workflow -->
-  <section class="landing-section" id="workflow">
-    <div class="section-head-left eco-reveal">
-      <div class="story-eyebrow">Operational Flow</div>
-      <h2 class="section-h2">Three steps from setup to audit.</h2>
-      <p class="section-sub">Separated role portals keep organization oversight and branch data entry crisp and focused.</p>
+  <section class="section-wrap" id="workflow">
+    <div style="max-width:580px;margin-bottom:1.75rem;" class="eco-reveal">
+      <div class="studio-kicker">Operational Workflow</div>
+      <h2 style="font-size:clamp(1.65rem,2.8vw,2.2rem);line-height:1.15;">
+        Three steps from onboarding to reduction.
+      </h2>
     </div>
 
-    <div class="workflow-wrap" data-scrub="viewport">
-      <div class="workflow-track">
-        <div class="workflow-track-fill"></div>
-      </div>
-
-      <div class="workflow-grid">
-        <div class="workflow-step eco-reveal">
-          <div class="workflow-step-num">STEP 01</div>
-          <h3 class="workflow-step-title">Configure Organization</h3>
-          <p class="workflow-step-desc">Create your admin workspace, define divisions with locations, and provision manager logins in seconds.</p>
+    <div data-scrub="viewport">
+      <div class="flow-track"><div class="flow-fill"></div></div>
+      <div class="flow-grid">
+        <div class="flow-card eco-reveal">
+          <div class="cap-num">STEP 01</div>
+          <h3 class="cap-title">Provision Divisions</h3>
+          <p class="cap-desc">Register your organization and spin up department boundaries with isolated manager logins.</p>
         </div>
-        <div class="workflow-step eco-reveal">
-          <div class="workflow-step-num">STEP 02</div>
-          <h3 class="workflow-step-title">Log Resource Usage</h3>
-          <p class="workflow-step-desc">Branch managers enter electricity, fuel, water, and travel volumes with instant live CO₂ previews before saving.</p>
+        <div class="flow-card eco-reveal">
+          <div class="cap-num">STEP 02</div>
+          <h3 class="cap-title">Record Operations</h3>
+          <p class="cap-desc">Capture monthly electricity, water, petrol, diesel, and business travel entries in seconds.</p>
         </div>
-        <div class="workflow-step eco-reveal">
-          <div class="workflow-step-num">STEP 03</div>
-          <h3 class="workflow-step-title">Audit &amp; Reduce</h3>
-          <p class="workflow-step-desc">Review multi-month trajectories, compare league tables, monitor goal headroom, and export clean CSV reports.</p>
+        <div class="flow-card eco-reveal">
+          <div class="cap-num">STEP 03</div>
+          <h3 class="cap-title">Govern Carbon Caps</h3>
+          <p class="cap-desc">Track live consumption against time-bound carbon ceilings and export verified CSV summaries.</p>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- CTA -->
-  <section class="landing-section eco-reveal" id="about">
-    <div class="cta-panel">
-      <div style="max-width:560px;">
-        <div class="story-eyebrow">Ready to Begin</div>
-        <h2 class="section-h2" style="margin-bottom:0.5rem;">Bring precision to your carbon ledger.</h2>
-        <p class="section-sub" style="margin:0;">Set up an organization account or sign in to an existing department workspace.</p>
+  <!-- Bottom CTA -->
+  <section class="section-wrap eco-reveal">
+    <div class="sheet cta-box">
+      <div style="max-width:540px;">
+        <div class="studio-kicker">Get Started</div>
+        <h2 style="font-size:clamp(1.5rem,2.5vw,2rem);margin-bottom:0.45rem;">Launch your organization ledger.</h2>
+        <p style="margin:0;color:var(--ink-2);">Create an admin workspace or sign in to an existing branch account.</p>
       </div>
-      <div style="display:flex;gap:0.75rem;flex-wrap:wrap;">
-        <a href="{% url 'login' %}" class="eco-btn eco-btn-secondary">Sign in</a>
-        <a href="{% url 'register' %}" class="eco-btn eco-btn-primary">Create Organization</a>
+      <div style="display:flex;gap:0.65rem;flex-wrap:wrap;">
+        <a href="{% url 'login' %}" class="btn-studio btn-paper">Sign in</a>
+        <a href="{% url 'register' %}" class="btn-studio btn-pine">Register Organization</a>
       </div>
     </div>
   </section>
 
-  <footer class="landing-footer">
-    <span class="eco-brand-wordmark" style="font-size:0.9rem;">Eco<span>Track</span></span>
-    <ul class="landing-footer-links">
-      <li><a href="#platform">Telemetry</a></li>
-      <li><a href="#methodology">Capabilities</a></li>
+  <footer class="land-footer">
+    <span class="studio-wordmark" style="font-size:0.92rem;">Eco<span>Track</span></span>
+    <ul class="land-footer-links">
+      <li><a href="#telemetry">Telemetry</a></li>
+      <li><a href="#capabilities">Platform</a></li>
       <li><a href="{% url 'login' %}">Login</a></li>
       <li><a href="{% url 'register' %}">Register</a></li>
     </ul>
@@ -1160,142 +827,123 @@
     (function () {
       'use strict';
 
-      // Sticky nav backdrop on scroll
-      var nav = document.getElementById('landingNav');
+      var nav = document.getElementById('landNav');
       window.addEventListener('scroll', function () {
-        nav.classList.toggle('scrolled', window.scrollY > 24);
+        nav.classList.toggle('scrolled', window.scrollY > 20);
       }, { passive: true });
 
-      // Mobile menu
-      var menuBtn = document.getElementById('mobileMenuBtn');
-      var links = document.getElementById('landingLinks');
-      if (menuBtn && links) {
-        menuBtn.addEventListener('click', function () {
-          links.classList.toggle('mobile-open');
-        });
+      var btn = document.getElementById('mobileMenuBtn');
+      var links = document.getElementById('landLinks');
+      if (btn && links) {
+        btn.addEventListener('click', function () { links.classList.toggle('open'); });
         links.querySelectorAll('a').forEach(function (a) {
-          a.addEventListener('click', function () { links.classList.remove('mobile-open'); });
+          a.addEventListener('click', function () { links.classList.remove('open'); });
         });
       }
 
-      // Hero stage preview tab switcher
-      var previewData = {
+      var deckModes = {
         org: {
-          scope: 'ORG · Q3 AUDIT',
-          title: '6-Month Emissions Trajectory',
-          sub: 'Aggregated kg CO₂e across active departments',
-          badge: '↓ 14.2% MoM',
-          k1: ['All-Time Output', '12.18 tCO₂'],
-          k2: ['Active Carbon Cap', '37.6%'],
-          k3: ['Reporting Units', '5 Depts'],
-          rightTitle: 'Department Intensity'
+          title: 'Organization Carbon Cap',
+          sub: 'ROLLING 6-MONTH LEDGER',
+          k1: ['All-Time Total', '16.29 tCO₂'],
+          k2: ['Active Cap Used', '37.7%'],
+          k3: ['Departments', '6 Active']
         },
         branch: {
-          scope: 'BRANCH · LOGISTICS',
-          title: 'Monthly Branch Footprint',
-          sub: 'Diesel, petrol, electricity & travel logs',
-          badge: 'On Target',
-          k1: ['Current Month', '2,263 kg'],
-          k2: ['Logged Entries', '24 logs'],
-          k3: ['Primary Driver', 'Petrol'],
-          rightTitle: 'Category Breakdown'
+          title: 'Branch Consumption Log',
+          sub: 'CURRENT CYCLE · LOGISTICS',
+          k1: ['Monthly Total', '2,263 kg'],
+          k2: ['Entries Logged', '24 logs'],
+          k3: ['Top Source', 'Petrol']
         }
       };
 
-      document.querySelectorAll('.stage-tab').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          document.querySelectorAll('.stage-tab').forEach(function (b) { b.classList.remove('active'); });
-          btn.classList.add('active');
-          var d = previewData[btn.getAttribute('data-preview-mode')];
+      document.querySelectorAll('.deck-tab').forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          document.querySelectorAll('.deck-tab').forEach(function (t) { t.classList.remove('active'); });
+          tab.classList.add('active');
+          var d = deckModes[tab.getAttribute('data-mode')];
           if (!d) return;
-          document.getElementById('stageScopeLabel').textContent = d.scope;
-          document.getElementById('stageChartTitle').textContent = d.title;
-          document.getElementById('stageChartSub').textContent = d.sub;
-          document.getElementById('stageTrendBadge').textContent = d.badge;
-          document.getElementById('kpiLabel1').textContent = d.k1[0];
-          document.getElementById('kpiVal1').textContent = d.k1[1];
-          document.getElementById('kpiLabel2').textContent = d.k2[0];
-          document.getElementById('kpiVal2').textContent = d.k2[1];
-          document.getElementById('kpiLabel3').textContent = d.k3[0];
-          document.getElementById('kpiVal3').textContent = d.k3[1];
-          document.getElementById('stageRightTitle').textContent = d.rightTitle;
+          document.getElementById('deckTitle').textContent = d.title;
+          document.getElementById('deckSub').textContent = d.sub;
+          document.getElementById('dkL1').textContent = d.k1[0];
+          document.getElementById('dkV1').textContent = d.k1[1];
+          document.getElementById('dkL2').textContent = d.k2[0];
+          document.getElementById('dkV2').textContent = d.k2[1];
+          document.getElementById('dkL3').textContent = d.k3[0];
+          document.getElementById('dkV3').textContent = d.k3[1];
         });
       });
 
-      // Sticky Scroll-Scrub Narrative Engine
-      var months = [
-        { name: 'Apr 2026', total: 4491, cap: '74.8%', elec: '1,340 kg', fuel: '2,650 kg', travel: '501 kg', x: 20, y: 34, phase: 'Phase 01 · Source Capture' },
-        { name: 'May 2026', total: 3680, cap: '61.3%', elec: '1,120 kg', fuel: '2,180 kg', travel: '380 kg', x: 104, y: 48, phase: 'Phase 01 · Source Capture' },
-        { name: 'Jun 2026', total: 2740, cap: '45.7%', elec: '940 kg',  fuel: '1,510 kg', travel: '290 kg', x: 188, y: 78, phase: 'Phase 02 · Trend Scrubbing' },
-        { name: 'Jul 2026', total: 1920, cap: '32.0%', elec: '760 kg',  fuel: '980 kg',   travel: '180 kg', x: 272, y: 96, phase: 'Phase 02 · Trend Scrubbing' },
-        { name: 'Aug 2026', total: 2890, cap: '48.2%', elec: '980 kg',  fuel: '1,620 kg', travel: '290 kg', x: 356, y: 64, phase: 'Phase 03 · Budget Control' },
-        { name: 'Sep 2026', total: 2263, cap: '37.7%', elec: '810 kg',  fuel: '1,240 kg', travel: '213 kg', x: 440, y: 82, phase: 'Phase 03 · Budget Control' }
+      var frames = [
+        { month: 'Jul 2026', total: '4,491 kg CO₂', cap: '74.8% of cap', elec: '1,340 kg', fuel: '2,650 kg', travel: '501 kg', x: 22, y: 30, phase: 'PHASE 01 · SOURCE CAPTURE' },
+        { month: 'Aug 2026', total: '3,680 kg CO₂', cap: '61.3% of cap', elec: '1,120 kg', fuel: '2,180 kg', travel: '380 kg', x: 106, y: 44, phase: 'PHASE 01 · SOURCE CAPTURE' },
+        { month: 'Sep 2026', total: '2,740 kg CO₂', cap: '45.7% of cap', elec: '940 kg',  fuel: '1,510 kg', travel: '290 kg', x: 190, y: 76, phase: 'PHASE 02 · TREND SCRUBBING' },
+        { month: 'Oct 2026', total: '1,920 kg CO₂', cap: '32.0% of cap', elec: '760 kg',  fuel: '980 kg',   travel: '180 kg', x: 274, y: 96, phase: 'PHASE 02 · TREND SCRUBBING' },
+        { month: 'Nov 2026', total: '2,890 kg CO₂', cap: '48.2% of cap', elec: '980 kg',  fuel: '1,620 kg', travel: '290 kg', x: 358, y: 60, phase: 'PHASE 03 · BUDGET CONTROL' },
+        { month: 'Dec 2026', total: '2,263 kg CO₂', cap: '37.7% of cap', elec: '810 kg',  fuel: '1,240 kg', travel: '213 kg', x: 438, y: 78, phase: 'PHASE 03 · BUDGET CONTROL' }
       ];
 
-      var storyWrap = document.getElementById('platform');
-      var manualRange = document.getElementById('storyManualRange');
-      var chapters = document.querySelectorAll('.story-chapter');
-      var manualOverride = false;
+      var scrubWrap = document.getElementById('telemetry');
+      var slider = document.getElementById('storySlider');
+      var steps = document.querySelectorAll('.story-step');
+      var manual = false;
 
-      function applyScrubFrame(floatIdx) {
-        var idx = Math.max(0, Math.min(5, Math.round(floatIdx)));
-        var m = months[idx];
-        var chapterIdx = idx < 2 ? 0 : (idx < 4 ? 1 : 2);
+      function renderStory(val) {
+        var idx = Math.max(0, Math.min(5, Math.round(val)));
+        var f = frames[idx];
+        var stepIdx = idx < 2 ? 0 : (idx < 4 ? 1 : 2);
+        steps.forEach(function (s, i) { s.classList.toggle('active', i === stepIdx); });
 
-        chapters.forEach(function (c, i) { c.classList.toggle('active', i === chapterIdx); });
+        document.getElementById('storyPhaseText').textContent = f.phase;
+        document.getElementById('storyTotalBadge').textContent = f.total;
+        document.getElementById('storyMonthText').textContent = f.month;
+        document.getElementById('storyCapText').textContent = f.cap;
+        document.getElementById('storyElec').textContent = f.elec;
+        document.getElementById('storyFuel').textContent = f.fuel;
+        document.getElementById('storyTravel').textContent = f.travel;
+        document.getElementById('storyStepIndex').textContent = '0' + (idx + 1) + ' / 06';
 
-        document.getElementById('storyPhaseLabel').textContent = m.phase;
-        document.getElementById('storyReadoutVal').textContent = m.total.toLocaleString() + ' kg CO₂';
-        document.getElementById('storyMonthName').textContent = m.name;
-        document.getElementById('storyBudgetPct').textContent = m.cap + ' of monthly cap';
-        document.getElementById('storyCatElec').textContent = m.elec;
-        document.getElementById('storyCatFuel').textContent = m.fuel;
-        document.getElementById('storyCatTravel').textContent = m.travel;
-        document.getElementById('storyScrubIndex').textContent = '0' + (idx + 1) + ' / 06';
-
-        var dot = document.getElementById('storyDot');
-        var cross = document.getElementById('storyCrosshair');
-        if (dot && cross) {
-          dot.setAttribute('cx', m.x);
-          dot.setAttribute('cy', m.y);
-          cross.setAttribute('x1', m.x);
-          cross.setAttribute('x2', m.x);
+        var line = document.getElementById('storyLineMarker');
+        var dot = document.getElementById('storyDotMarker');
+        if (line && dot) {
+          line.setAttribute('x1', f.x);
+          line.setAttribute('x2', f.x);
+          dot.setAttribute('cx', f.x);
+          dot.setAttribute('cy', f.y);
         }
-
-        if (manualRange) {
-          manualRange.value = floatIdx;
-          manualRange.style.setProperty('--scrub-pct', ((floatIdx / 5) * 100).toFixed(1) + '%');
+        if (slider) {
+          slider.value = val;
+          slider.style.setProperty('--scrub-pct', ((val / 5) * 100).toFixed(1) + '%');
         }
       }
 
-      if (storyWrap) {
-        storyWrap.addEventListener('eco:scrub', function (e) {
-          if (manualOverride) return;
-          var p = e.detail.progress;
-          applyScrubFrame(p * 5);
+      if (scrubWrap) {
+        scrubWrap.addEventListener('eco:scrub', function (e) {
+          if (!manual) renderStory(e.detail.progress * 5);
         });
       }
 
-      if (manualRange) {
-        manualRange.addEventListener('input', function () {
-          manualOverride = true;
-          applyScrubFrame(parseFloat(manualRange.value));
+      if (slider) {
+        slider.addEventListener('input', function () {
+          manual = true;
+          renderStory(parseFloat(slider.value));
         });
-        manualRange.addEventListener('change', function () {
-          setTimeout(function () { manualOverride = false; }, 2200);
+        slider.addEventListener('change', function () {
+          setTimeout(function () { manual = false; }, 2400);
         });
       }
 
-      chapters.forEach(function (ch) {
-        ch.addEventListener('click', function () {
-          var ci = parseInt(ch.getAttribute('data-chapter'), 10);
-          manualOverride = true;
-          applyScrubFrame(ci === 0 ? 0 : (ci === 1 ? 2.5 : 5));
-          setTimeout(function () { manualOverride = false; }, 2200);
+      steps.forEach(function (s) {
+        s.addEventListener('click', function () {
+          var si = parseInt(s.getAttribute('data-step'), 10);
+          manual = true;
+          renderStory(si === 0 ? 0 : (si === 1 ? 2.5 : 5));
+          setTimeout(function () { manual = false; }, 2400);
         });
       });
 
-      applyScrubFrame(0);
+      renderStory(0);
     })();
   </script>
 </body>
