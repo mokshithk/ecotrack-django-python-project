@@ -43,7 +43,7 @@ $$\text{Carbon Emissions (kg CO}_2\text{e)} = \text{Activity Data} \times \text{
 | :--- | :--- |
 | **Backend Framework** | Python 3.13, Django Web Framework (MVT Architecture) |
 | **Database** | SQLite (Development) / PostgreSQL-ready (`dj-database-url`) |
-| **Frontend UI** | HTML5, Custom CSS3 (Deep Slate & Sage Emerald), Vanilla JS Scrub |
+| **Frontend UI** | HTML5, Custom CSS3 (Studio Daylight & Forest Obsidian), Vanilla JS Scrub |
 | **Data Visualizations** | Chart.js (via CDN) |
 | **AI Integration** | Google Gemini API (`google-genai` SDK) |
 | **Server Middleware** | Gunicorn, WhiteNoise (Static Assets) |
