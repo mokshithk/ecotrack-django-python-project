@@ -1,223 +1,176 @@
 ﻿{% extends "manager/base_manager.html" %}
 
 {% block page_title %}Insights & Recommendations{% endblock %}
-{% block breadcrumb %}Insights{% endblock %}
 {% block nav_insights %}active{% endblock %}
 
 {% block extra_head %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 <style>
-  .insights-split {
+  .in-top-split {
     display: grid;
-    grid-template-columns: 0.9fr 1.1fr;
+    grid-template-columns: 1.35fr 0.65fr;
     gap: 1.25rem;
-    margin-top: 1.25rem;
+    margin-bottom: 1.5rem;
   }
 
-  .summary-stack {
+  .mix-bar-list {
     display: flex;
     flex-direction: column;
-    gap: 0.85rem;
+    gap: 0.7rem;
+    margin-top: 1rem;
   }
 
-  .summary-box {
-    padding: 0.95rem 1.05rem;
-    border-radius: var(--radius-md);
-    background: var(--surface-2);
-    border: 1px solid var(--border-subtle);
-  }
-
-  .summary-box-label {
-    font-size: 0.72rem;
-    font-weight: 600;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: var(--text-muted);
-    margin-bottom: 0.3rem;
-  }
-
-  .summary-box-val {
-    font-family: var(--font-display);
-    font-size: 1.4rem;
-    font-weight: 700;
-    color: var(--text-primary);
-  }
-
-  .summary-box-val span {
-    font-family: var(--font-mono);
-    font-size: 0.76rem;
-    font-weight: 500;
-    color: var(--text-muted);
-    margin-left: 0.3rem;
-  }
-
-  .cat-bar-list {
-    display: flex;
-    flex-direction: column;
-    gap: 0.65rem;
-    margin-top: 0.5rem;
-  }
-
-  .cat-bar-row {
+  .mix-bar-row {
     display: grid;
-    grid-template-columns: 82px 1fr 68px;
+    grid-template-columns: 78px 1fr 62px;
     align-items: center;
-    gap: 0.65rem;
+    gap: 0.6rem;
     font-size: 0.8rem;
   }
 
-  .cat-bar-track {
+  .mix-bar-track {
     height: 6px;
     border-radius: 999px;
-    background: var(--surface-3);
+    background: var(--bg-subtle);
     overflow: hidden;
   }
 
-  .cat-bar-fill {
+  .mix-bar-fill {
     height: 100%;
     border-radius: 999px;
-    background: var(--accent);
+    background: var(--pine);
   }
 
   @media (max-width: 960px) {
-    .insights-split {
-      grid-template-columns: 1fr;
-    }
+    .in-top-split { grid-template-columns: 1fr; }
   }
 </style>
 {% endblock %}
 
 {% block content %}
 
-  <div class="eco-page-head">
+  <div class="studio-head">
     <div>
-      <div class="eco-eyebrow">Strategic Report</div>
-      <h1 class="eco-page-title">Insights &amp; Recommendations</h1>
-      <p class="eco-page-subtitle">{{ dept.name }} · {{ current_month }}</p>
+      <div class="studio-kicker">Strategic Insights</div>
+      <h1 class="studio-title">Insights &amp; Recommendations</h1>
+      <p class="studio-subtitle">{{ dept.name }} · {{ current_month }}</p>
     </div>
 
-    <div class="eco-head-actions">
+    <div class="studio-actions">
       {% if viewed_by_admin %}
-        <a href="{% url 'manager_analytics' %}?dept_id={{ dept.id }}" class="eco-btn eco-btn-ghost eco-btn-sm">Analytics</a>
-        <a href="{% url 'dashboard' %}" class="eco-btn eco-btn-ghost eco-btn-sm">Dashboard</a>
+        <a href="{% url 'manager_analytics' %}?dept_id={{ dept.id }}" class="btn-studio btn-paper btn-sm">Analytics</a>
+        <a href="{% url 'dashboard' %}" class="btn-studio btn-paper btn-sm">Admin</a>
       {% endif %}
-
-      <a href="{{ refresh_url }}" class="eco-btn eco-btn-secondary eco-btn-sm" id="refreshAnalysisBtn">
-        <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
-          <path d="M11.5 3.5A5.5 5.5 0 1012.5 7M12 2v3H9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
-        Refresh Analysis
-      </a>
+      <a href="{{ refresh_url }}" class="btn-studio btn-pine btn-sm" id="refreshAnalysisBtn">Refresh Analysis</a>
     </div>
   </div>
 
   {% if viewed_by_admin %}
-    <div class="eco-alert" style="border-color:var(--accent-border);background:var(--accent-soft);color:var(--text-primary);">
-      Viewing as Organization Admin · <strong style="margin:0 0.25rem;">{{ dept.name }}</strong> ({{ org_name }})
+    <div class="flash-banner" style="border-color:var(--pine-border);background:var(--ok-bg);color:var(--ok);">
+      Viewing as Organization Admin · {{ dept.name }} ({{ org_name }})
     </div>
   {% endif %}
 
   {% if has_data %}
 
-    <!-- 6-Month Bar Chart + Scrubber -->
-    <section class="eco-card">
-      <div class="eco-card-header">
-        <div>
-          <div class="eco-card-title">6-Month Emissions Trend</div>
-          <div class="eco-card-subtitle">Total monthly CO₂ output (kg) across all categories</div>
-        </div>
-        <span class="mono" style="font-size:0.75rem;color:var(--text-muted);">kg CO₂</span>
-      </div>
-      <div class="eco-card-body">
-        <div style="position:relative;height:240px;width:100%;">
-          <canvas id="emissionsBarChart"></canvas>
-        </div>
-        <div id="insightsScrubber" class="eco-scrubber"></div>
-      </div>
-    </section>
-
-    <section class="insights-split">
-      <!-- Monthly Summary -->
-      <div class="eco-card">
-        <div class="eco-card-header">
+    <!-- Top Split: Monthly Bar Chart + Summary Comparison -->
+    <section class="in-top-split">
+      <div class="sheet">
+        <div class="sheet-head">
           <div>
-            <div class="eco-card-title">Monthly Summary</div>
-            <div class="eco-card-subtitle">{{ current_month }} vs {{ last_month_label }}</div>
+            <div class="sheet-title">6-Month Emissions Trend</div>
+            <div class="sheet-sub">Total monthly kg CO₂ across all categories</div>
+          </div>
+          <span class="pill ok">kg CO₂</span>
+        </div>
+        <div class="sheet-body">
+          <div style="position:relative;height:240px;width:100%;">
+            <canvas id="emissionsBarChart"></canvas>
+          </div>
+          <div id="insightsScrubber" class="studio-scrubber"></div>
+        </div>
+      </div>
+
+      <div class="sheet">
+        <div class="sheet-head">
+          <div>
+            <div class="sheet-title">Monthly Summary</div>
+            <div class="sheet-sub">{{ current_month }} vs {{ last_month_label }}</div>
           </div>
         </div>
-        <div class="eco-card-body">
-          <div class="summary-stack">
-            <div class="summary-box">
-              <div class="summary-box-label">{{ current_month }}</div>
-              <div class="summary-box-val">{{ current_m_total }}<span>kg CO₂</span></div>
-              {% if delta_pct is not None %}
-                <div style="margin-top:0.4rem;">
-                  {% if delta_kg > 0 %}
-                    <span class="eco-badge danger">+{{ delta_kg }} kg ({{ delta_pct }}%) higher</span>
-                  {% elif delta_kg < 0 %}
-                    <span class="eco-badge ok">-{{ delta_kg|stringformat:".2f"|slice:"1:" }} kg ({{ delta_pct|stringformat:".1f"|slice:"1:" }}%) improved</span>
-                  {% else %}
-                    <span class="eco-badge">No change</span>
-                  {% endif %}
-                </div>
-              {% endif %}
+        <div class="sheet-body">
+          <div style="padding:0.9rem 1rem;border-radius:var(--r-md);background:var(--obsidian-1);color:#f4f7f5;margin-bottom:0.85rem;">
+            <div class="mono" style="font-size:0.68rem;color:#8da097;text-transform:uppercase;">{{ current_month }}</div>
+            <div style="font-family:var(--font-display);font-size:1.65rem;font-weight:700;margin-top:0.2rem;">
+              {{ current_m_total }} <span class="mono" style="font-size:0.78rem;color:#8da097;font-weight:400;">kg CO₂</span>
             </div>
+            {% if delta_pct is not None %}
+              <div style="margin-top:0.45rem;">
+                {% if delta_kg > 0 %}
+                  <span class="pill dark-danger">+{{ delta_kg }} kg ({{ delta_pct }}%) higher</span>
+                {% elif delta_kg < 0 %}
+                  <span class="pill dark-ok">-{{ delta_kg|stringformat:".2f"|slice:"1:" }} kg ({{ delta_pct|stringformat:".1f"|slice:"1:" }}%) improved</span>
+                {% else %}
+                  <span class="pill">No change</span>
+                {% endif %}
+              </div>
+            {% endif %}
+          </div>
 
-            <div class="summary-box">
-              <div class="summary-box-label">{{ last_month_label }}</div>
-              <div class="summary-box-val">{{ last_m_total }}<span>kg CO₂</span></div>
-            </div>
+          <div style="display:flex;justify-content:space-between;font-size:0.82rem;padding:0.55rem 0;border-bottom:1px solid var(--line);">
+            <span style="color:var(--ink-2);">{{ last_month_label }}</span>
+            <span class="mono" style="font-weight:600;">{{ last_m_total }} kg</span>
+          </div>
 
-            <div class="summary-box">
-              <div class="summary-box-label">Top Driver This Month</div>
-              <div class="summary-box-val" style="font-size:1.15rem;">{{ top_category }}<span>{{ top_category_val }} kg CO₂</span></div>
-            </div>
+          <div style="display:flex;justify-content:space-between;font-size:0.82rem;padding:0.55rem 0;border-bottom:1px solid var(--line);">
+            <span style="color:var(--ink-2);">Primary Driver</span>
+            <span class="mono" style="font-weight:600;color:var(--pine);">{{ top_category }}</span>
           </div>
 
           {% with max_val=top_category_val %}
-            <div class="cat-bar-list" style="margin-top:1.15rem;">
+            <div class="mix-bar-list">
               {% for cat, val in category_totals.items %}
-                <div class="cat-bar-row">
-                  <span style="color:var(--text-secondary);">{{ cat }}</span>
-                  <div class="cat-bar-track">
-                    <div class="cat-bar-fill" style="width:{% if max_val > 0 %}{% widthratio val max_val 100 %}%{% else %}0%{% endif %};"></div>
+                <div class="mix-bar-row">
+                  <span style="color:var(--ink-2);">{{ cat }}</span>
+                  <div class="mix-bar-track">
+                    <div class="mix-bar-fill" style="width:{% if max_val > 0 %}{% widthratio val max_val 100 %}%{% else %}0%{% endif %};"></div>
                   </div>
-                  <span class="mono" style="text-align:right;color:var(--text-primary);font-size:0.78rem;">{{ val }}</span>
+                  <span class="mono" style="text-align:right;font-weight:600;">{{ val }}</span>
                 </div>
               {% endfor %}
             </div>
           {% endwith %}
         </div>
       </div>
+    </section>
 
-      <!-- AI Sustainability Consultant Brief -->
-      <div class="eco-card">
-        <div class="eco-card-header">
-          <div>
-            <div class="eco-card-title">Sustainability Consultant Brief</div>
-            <div class="eco-card-subtitle">Automated diagnostic recommendations · cached 6h</div>
-          </div>
-          <span class="eco-badge info">Gemini</span>
+    <!-- 3-Column Consultant Brief -->
+    <section class="sheet">
+      <div class="sheet-head">
+        <div>
+          <div class="sheet-title">Sustainability Consultant Brief</div>
+          <div class="sheet-sub">Diagnostic recommendations cached for 6 hours</div>
         </div>
-        <div class="eco-card-body">
-          <div class="eco-report" data-format-report data-raw-report="{{ ai_insight|escape }}">{{ ai_insight|linebreaksbr }}</div>
-        </div>
+        <span class="pill info">Gemini</span>
+      </div>
+      <div class="sheet-body">
+        <div class="report-grid" data-format-report data-raw-report="{{ ai_insight|escape }}">{{ ai_insight|linebreaks }}</div>
       </div>
     </section>
 
   {% else %}
-    <div class="eco-card">
-      <div class="eco-empty">
-        <div class="eco-empty-title">No emissions data available</div>
-        <p class="eco-empty-desc">
+    <div class="sheet">
+      <div class="studio-empty">
+        <div class="studio-empty-title">No emissions data available</div>
+        <p class="studio-empty-desc">
           {% if viewed_by_admin %}
-            No activity data has been logged by this department manager yet.
+            No activity logs have been recorded for this department yet.
           {% else %}
-            Log operational usage to unlock monthly trend charts and strategic recommendations.
+            Start logging activity entries to unlock trend analysis and consultant insights.
           {% endif %}
         </p>
         {% if not viewed_by_admin %}
-          <a href="{% url 'add_activity' %}" class="eco-btn eco-btn-primary eco-btn-sm">Log First Activity</a>
+          <a href="{% url 'add_activity' %}" class="btn-studio btn-pine btn-sm">Log First Activity</a>
         {% endif %}
       </div>
     </div>
@@ -234,8 +187,7 @@
     var canvas = document.getElementById('emissionsBarChart');
     if (!canvas || typeof Chart === 'undefined') return;
 
-    var ctx = canvas.getContext('2d');
-    var barChart = new Chart(ctx, {
+    var barChart = new Chart(canvas.getContext('2d'), {
       type: 'bar',
       data: {
         labels: labels,
@@ -243,11 +195,9 @@
           label: 'Emissions (kg CO₂)',
           data: data,
           backgroundColor: data.map(function (_, i) {
-            return i === data.length - 1 ? 'rgba(52, 211, 153, 0.72)' : 'rgba(52, 211, 153, 0.22)';
+            return i === data.length - 1 ? 'rgba(12, 98, 68, 0.85)' : 'rgba(12, 98, 68, 0.22)';
           }),
-          borderColor: data.map(function (_, i) {
-            return i === data.length - 1 ? '#34d399' : 'rgba(52, 211, 153, 0.45)';
-          }),
+          borderColor: '#0c6244',
           borderWidth: 1.5,
           borderRadius: 6,
           borderSkipped: false
@@ -259,28 +209,24 @@
         plugins: {
           legend: { display: false },
           tooltip: {
-            backgroundColor: '#171d26',
-            borderColor: 'rgba(255,255,255,0.12)',
-            borderWidth: 1,
-            titleColor: '#f1f5f9',
-            bodyColor: '#94a3b8',
+            backgroundColor: '#0f1814',
+            titleColor: '#f4f7f5',
+            bodyColor: '#cbd5d0',
             padding: 10,
             cornerRadius: 8,
-            callbacks: {
-              label: function (ctx) { return ' ' + ctx.parsed.y.toLocaleString() + ' kg CO₂'; }
-            }
+            callbacks: { label: function (ctx) { return ' ' + ctx.parsed.y.toLocaleString() + ' kg CO₂'; } }
           }
         },
         scales: {
           x: {
             grid: { display: false },
-            ticks: { color: '#64748b', font: { family: "'JetBrains Mono', monospace", size: 11 } },
+            ticks: { color: '#718079', font: { family: "'JetBrains Mono', monospace", size: 11 } },
             border: { display: false }
           },
           y: {
             beginAtZero: true,
-            grid: { color: 'rgba(255,255,255,0.04)' },
-            ticks: { color: '#64748b', font: { family: "'JetBrains Mono', monospace", size: 11 } },
+            grid: { color: 'rgba(15, 24, 20, 0.05)' },
+            ticks: { color: '#718079', font: { family: "'JetBrains Mono', monospace", size: 11 } },
             border: { display: false }
           }
         }
@@ -300,8 +246,7 @@
     var params = new URLSearchParams(window.location.search);
     if (params.get('refresh') === '1') {
       params.delete('refresh');
-      var newUrl = window.location.pathname + (params.toString() ? '?' + params.toString() : '');
-      window.history.replaceState({}, '', newUrl);
+      window.history.replaceState({}, '', window.location.pathname + (params.toString() ? '?' + params.toString() : ''));
     }
 
     var refreshBtn = document.getElementById('refreshAnalysisBtn');

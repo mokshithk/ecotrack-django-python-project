@@ -1,144 +1,206 @@
 ﻿{% extends 'manager/base_manager.html' %}
 
 {% block page_title %}Log Activity{% endblock %}
-{% block breadcrumb %}Log Activity{% endblock %}
 {% block nav_add_activity %}active{% endblock %}
 
 {% block extra_head %}
 <style>
-  .preview-banner {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0.85rem 1rem;
-    border-radius: var(--radius-md);
-    background: var(--accent-soft);
-    border: 1px solid var(--accent-border);
-    font-size: 0.85rem;
-    color: var(--text-primary);
+  .logger-split {
+    display: grid;
+    grid-template-columns: 1.25fr 0.75fr;
+    gap: 1.25rem;
+    align-items: start;
   }
 
-  .factor-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    padding: 0.9rem 1.35rem;
-    border-top: 1px solid var(--border-subtle);
-    background: rgba(255, 255, 255, 0.015);
+  .cat-tiles {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.6rem;
+    position: relative;
   }
 
-  .factor-chip {
+  .cat-radio {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    pointer-events: none;
+  }
+
+  .cat-tile {
+    display: block;
+    padding: 0.85rem 0.55rem;
+    border-radius: var(--r-md);
+    border: 1px solid var(--line-strong);
+    background: var(--bg-tint);
+    color: var(--ink-2);
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-align: center;
+    cursor: pointer;
+    user-select: none;
+    transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease, transform 0.12s ease;
+  }
+
+  .cat-tile:hover {
+    border-color: var(--pine);
+    color: var(--ink-1);
+    transform: translateY(-1px);
+  }
+
+  .cat-radio:checked + .cat-tile {
+    background: var(--obsidian-1);
+    border-color: var(--obsidian-1);
+    color: #ffffff;
+  }
+
+  .cat-radio:focus-visible + .cat-tile {
+    outline: 2px solid var(--pine);
+    outline-offset: 2px;
+  }
+
+  .cat-tile span {
+    display: block;
+    margin-top: 0.2rem;
     font-family: var(--font-mono);
-    font-size: 0.72rem;
-    color: var(--text-secondary);
-    padding: 0.22rem 0.55rem;
-    border-radius: 4px;
-    background: var(--surface-2);
-    border: 1px solid var(--border-subtle);
+    font-size: 0.68rem;
+    opacity: 0.75;
+    font-weight: 400;
+  }
+
+  .factor-row-dark {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.55rem 0;
+    border-bottom: 1px solid var(--obsidian-line);
+    font-size: 0.82rem;
+    color: #cbd5d0;
+  }
+
+  .factor-row-dark:last-child { border-bottom: none; }
+
+  @media (max-width: 960px) {
+    .logger-split { grid-template-columns: 1fr; }
+    .cat-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
 </style>
 {% endblock %}
 
 {% block content %}
-<div style="max-width:720px;margin:0 auto;">
 
-  <div class="eco-page-head" style="align-items:center;">
+  <div class="studio-head">
     <div>
-      <div class="eco-eyebrow">{{ dept.name }} · Data Entry</div>
-      <h1 class="eco-page-title">Log Activity</h1>
-      <p class="eco-page-subtitle">Record resource usage; CO₂e is calculated automatically using GHG baseline factors.</p>
+      <div class="studio-kicker">{{ dept.name }} · Consumption Entry</div>
+      <h1 class="studio-title">Log Activity</h1>
+      <p class="studio-subtitle">Choose a consumption source and volume; CO₂e calculates on save.</p>
     </div>
-    <span class="eco-badge ok"><span class="eco-badge-dot"></span>{{ dept.name }}</span>
+    <div class="studio-actions">
+      <a href="{% url 'manager_dashboard' %}" class="btn-studio btn-paper btn-sm">&larr; Dashboard</a>
+    </div>
   </div>
 
-  <div class="eco-card">
-    <div class="eco-card-header">
-      <div>
-        <div class="eco-card-title">New Consumption Entry</div>
-        <div class="eco-card-subtitle">Enter raw consumption in kWh, litres, or kilometres</div>
+  <div class="logger-split">
+    <!-- Left Entry Form -->
+    <div class="sheet">
+      <div class="sheet-head">
+        <div>
+          <div class="sheet-title">Consumption Details</div>
+          <div class="sheet-sub">Entries are audited under {{ dept.name }}</div>
+        </div>
+      </div>
+
+      <div class="sheet-body">
+        <form method="POST" action="{% url 'add_activity' %}" style="display:flex;flex-direction:column;gap:1.3rem;">
+          {% csrf_token %}
+
+          <div class="field-group">
+            <span class="field-label">Resource Category <em>*</em></span>
+            <div class="cat-tiles" role="radiogroup" aria-label="Resource Category">
+              {% for cat in categories %}
+                <div>
+                  <input class="cat-radio" type="radio" name="category" id="cat-{{ cat|lower }}" value="{{ cat }}" required onchange="updatePreview()" {% if forloop.first %}checked{% endif %} />
+                  <label class="cat-tile" for="cat-{{ cat|lower }}">
+                    {{ cat }}
+                    <span>
+                      {% if cat == 'Electricity' %}kWh{% elif cat == 'Travel' %}km{% else %}Litres{% endif %}
+                    </span>
+                  </label>
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+            <div class="field-group">
+              <label class="field-label" for="aa-quantity">
+                Quantity <span id="aa-unit-hint" style="color:var(--ink-3);font-weight:400;">(kWh)</span> <em>*</em>
+              </label>
+              <input class="field-control" type="number" id="aa-quantity" name="quantity" placeholder="e.g. 150" min="0.001" step="any" required oninput="updatePreview()" />
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="aa-date">Activity Date <em>*</em></label>
+              <input class="field-control" type="date" id="aa-date" name="activity_date" required max="{% now 'Y-m-d' %}" />
+            </div>
+          </div>
+
+          <div style="display:flex;justify-content:flex-end;gap:0.6rem;padding-top:0.85rem;border-top:1px solid var(--line);">
+            <a href="{% url 'manager_dashboard' %}" class="btn-studio btn-paper">Cancel</a>
+            <button type="submit" class="btn-studio btn-pine">Save Activity Log</button>
+          </div>
+        </form>
       </div>
     </div>
 
-    <div class="eco-card-body">
-      <form method="POST" action="{% url 'add_activity' %}" style="display:flex;flex-direction:column;gap:1.15rem;">
-        {% csrf_token %}
+    <!-- Right Obsidian Calculator Preview -->
+    <aside class="obsidian-deck" style="padding:1.5rem;">
+      <div class="mono" style="font-size:0.7rem;letter-spacing:0.08em;text-transform:uppercase;color:#34d399;margin-bottom:0.5rem;">
+        Live Carbon Preview
+      </div>
+      <div id="aaPreviewVal" style="font-family:var(--font-display);font-size:2.2rem;font-weight:700;color:#f4f7f5;line-height:1.1;margin-bottom:0.4rem;">
+        0.0000 <span class="mono" style="font-size:0.86rem;color:#8da097;">kg CO₂</span>
+      </div>
+      <div id="aaFormulaNote" class="mono" style="font-size:0.76rem;color:#9bb0a6;margin-bottom:1.35rem;">
+        Enter quantity to preview output.
+      </div>
 
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;">
-          <div class="eco-field">
-            <label class="eco-label" for="aa-category">Category <em>*</em></label>
-            <select class="eco-select" id="aa-category" name="category" required onchange="updatePreview()">
-              <option value="" disabled selected>Select category</option>
-              {% for cat in categories %}
-                <option value="{{ cat }}">
-                  {% if cat == 'Electricity' %}Electricity (kWh)
-                  {% elif cat == 'Water' %}Water (litres)
-                  {% elif cat == 'Petrol' %}Petrol (litres)
-                  {% elif cat == 'Diesel' %}Diesel (litres)
-                  {% elif cat == 'Travel' %}Travel (km)
-                  {% else %}{{ cat }}{% endif %}
-                </option>
-              {% endfor %}
-            </select>
-          </div>
-
-          <div class="eco-field">
-            <label class="eco-label" for="aa-date">Activity Date <em>*</em></label>
-            <input class="eco-input" type="date" id="aa-date" name="activity_date" required max="{% now 'Y-m-d' %}" />
-          </div>
-        </div>
-
-        <div class="eco-field">
-          <label class="eco-label" for="aa-quantity">
-            Quantity <span id="aa-unit-hint" style="color:var(--text-muted);font-weight:400;"></span> <em>*</em>
-          </label>
-          <input class="eco-input" type="number" id="aa-quantity" name="quantity" placeholder="e.g. 150" min="0.001" step="any" required oninput="updatePreview()" />
-          <span class="eco-hint">Enter a positive numerical volume for the selected resource type.</span>
-        </div>
-
-        <div class="preview-banner" id="aaPreview" style="display:none;">
-          <span style="color:var(--text-secondary);">Estimated Carbon Impact</span>
-          <strong class="mono" style="color:var(--accent);font-size:1rem;" id="aaPreviewVal">—</strong>
-        </div>
-
-        <div style="display:flex;justify-content:flex-end;gap:0.65rem;padding-top:0.75rem;border-top:1px solid var(--border-subtle);">
-          <a href="{% url 'manager_dashboard' %}" class="eco-btn eco-btn-ghost">Cancel</a>
-          <button type="submit" class="eco-btn eco-btn-primary">Save Activity Log</button>
-        </div>
-      </form>
-    </div>
-
-    <div class="factor-chips">
-      <span class="factor-chip">Electricity 0.85 kg/kWh</span>
-      <span class="factor-chip">Water 0.30 kg/L</span>
-      <span class="factor-chip">Petrol 2.31 kg/L</span>
-      <span class="factor-chip">Diesel 2.68 kg/L</span>
-      <span class="factor-chip">Travel 0.18 kg/km</span>
-    </div>
+      <div style="padding-top:1rem;border-top:1px solid var(--obsidian-line);">
+        <div style="font-size:0.75rem;font-weight:600;color:#cbd5d0;margin-bottom:0.5rem;">GHG Protocol Baseline Factors</div>
+        <div class="factor-row-dark"><span>Electricity</span><span class="mono" style="color:#34d399;">0.85 kg / kWh</span></div>
+        <div class="factor-row-dark"><span>Water</span><span class="mono" style="color:#34d399;">0.30 kg / L</span></div>
+        <div class="factor-row-dark"><span>Petrol</span><span class="mono" style="color:#34d399;">2.31 kg / L</span></div>
+        <div class="factor-row-dark"><span>Diesel</span><span class="mono" style="color:#34d399;">2.68 kg / L</span></div>
+        <div class="factor-row-dark"><span>Travel</span><span class="mono" style="color:#34d399;">0.18 kg / km</span></div>
+      </div>
+    </aside>
   </div>
 
-</div>
 {% endblock %}
 
 {% block extra_scripts %}
 <script>
   var FACTORS = { Electricity: 0.85, Water: 0.30, Petrol: 2.31, Diesel: 2.68, Travel: 0.18 };
-  var UNITS = { Electricity: '(kWh)', Water: '(litres)', Petrol: '(litres)', Diesel: '(litres)', Travel: '(km)' };
+  var UNITS = { Electricity: 'kWh', Water: 'litres', Petrol: 'litres', Diesel: 'litres', Travel: 'km' };
 
   function updatePreview() {
-    var cat = document.getElementById('aa-category').value;
+    var checked = document.querySelector('input[name="category"]:checked');
+    var cat = checked ? checked.value : '';
     var qty = parseFloat(document.getElementById('aa-quantity').value);
-    var preview = document.getElementById('aaPreview');
-    var previewVal = document.getElementById('aaPreviewVal');
+    var valEl = document.getElementById('aaPreviewVal');
+    var noteEl = document.getElementById('aaFormulaNote');
     var unitHint = document.getElementById('aa-unit-hint');
 
-    unitHint.textContent = UNITS[cat] || '';
+    unitHint.textContent = UNITS[cat] ? '(' + UNITS[cat] + ')' : '';
 
     if (cat && qty > 0 && FACTORS[cat] !== undefined) {
-      previewVal.textContent = (qty * FACTORS[cat]).toFixed(4) + ' kg CO₂';
-      preview.style.display = 'flex';
+      var co2 = (qty * FACTORS[cat]).toFixed(4);
+      valEl.innerHTML = co2 + ' <span class="mono" style="font-size:0.86rem;color:#8da097;">kg CO₂</span>';
+      noteEl.textContent = qty + ' ' + UNITS[cat] + ' × ' + FACTORS[cat] + ' kg/' + UNITS[cat];
     } else {
-      preview.style.display = 'none';
+      valEl.innerHTML = '0.0000 <span class="mono" style="font-size:0.86rem;color:#8da097;">kg CO₂</span>';
+      noteEl.textContent = cat ? 'Enter quantity in ' + (UNITS[cat] || 'units') + ' to preview output.' : 'Select a category and quantity.';
     }
   }
+  updatePreview();
 </script>
 {% endblock %}

@@ -1,63 +1,88 @@
 ﻿{% extends 'manager/base_manager.html' %}
 
 {% block page_title %}Edit Activity{% endblock %}
-{% block breadcrumb %}Edit Activity{% endblock %}
 {% block nav_dashboard %}active{% endblock %}
 
-{% block content %}
-<div style="max-width:680px;margin:0 auto;">
+{% block extra_head %}
+<style>
+  .edit-split {
+    display: grid;
+    grid-template-columns: 1.25fr 0.75fr;
+    gap: 1.25rem;
+    align-items: start;
+  }
+  @media (max-width: 860px) {
+    .edit-split { grid-template-columns: 1fr; }
+  }
+</style>
+{% endblock %}
 
-  <div class="eco-page-head" style="align-items:center;">
+{% block content %}
+
+  <div class="studio-head">
     <div>
-      <div class="eco-eyebrow">{{ dept.name }} · Entry #{{ log.id }}</div>
-      <h1 class="eco-page-title">Edit Activity Log</h1>
-      <p class="eco-page-subtitle">Modify consumption metrics; CO₂ output updates automatically on save.</p>
+      <div class="studio-kicker">{{ dept.name }} · Entry #{{ log.id }}</div>
+      <h1 class="studio-title">Edit Activity Log</h1>
+      <p class="studio-subtitle">Modify resource volume or category; emissions recalculate on save.</p>
     </div>
-    <span class="eco-badge ok" id="co2-preview">{{ log.emissions_amount|floatformat:4 }} kg CO₂</span>
+    <div class="studio-actions">
+      <a href="{% url 'manager_dashboard' %}" class="btn-studio btn-paper btn-sm">&larr; Dashboard</a>
+    </div>
   </div>
 
-  <div class="eco-card">
-    <div class="eco-card-header">
-      <div>
-        <div class="eco-card-title">Update Entry</div>
-        <div class="eco-card-subtitle">Recorded on {{ log.activity_date|date:"d M Y" }}</div>
+  <div class="edit-split">
+    <div class="sheet">
+      <div class="sheet-head">
+        <div>
+          <div class="sheet-title">Update Consumption</div>
+          <div class="sheet-sub">Originally logged {{ log.activity_date|date:"d M Y" }}</div>
+        </div>
+      </div>
+      <div class="sheet-body">
+        <form method="POST" action="{% url 'edit_activity' log.id %}" style="display:flex;flex-direction:column;gap:1.15rem;">
+          {% csrf_token %}
+
+          <div class="field-group">
+            <label class="field-label" for="category-select">Category <em>*</em></label>
+            <select name="category" id="category-select" required onchange="updatePreview()" class="field-control">
+              {% for cat in categories %}
+                <option value="{{ cat }}" {% if cat == log.category %}selected{% endif %}>{{ cat }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="quantity-input">
+              Quantity <span id="unit-label" style="color:var(--ink-3);font-weight:400;">(units)</span> <em>*</em>
+            </label>
+            <input type="number" name="quantity" id="quantity-input" value="{{ log.quantity }}" min="0.001" step="any" required oninput="updatePreview()" class="field-control" />
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="activity-date">Activity Date <em>*</em></label>
+            <input type="date" id="activity-date" name="activity_date" value="{{ log.activity_date|date:'Y-m-d' }}" required class="field-control" />
+          </div>
+
+          <div style="display:flex;justify-content:flex-end;gap:0.6rem;padding-top:0.85rem;border-top:1px solid var(--line);">
+            <a href="{% url 'manager_dashboard' %}" class="btn-studio btn-paper">Cancel</a>
+            <button type="submit" class="btn-studio btn-pine">Save Changes</button>
+          </div>
+        </form>
       </div>
     </div>
 
-    <div class="eco-card-body">
-      <form method="POST" action="{% url 'edit_activity' log.id %}" style="display:flex;flex-direction:column;gap:1.15rem;">
-        {% csrf_token %}
-
-        <div class="eco-field">
-          <label class="eco-label" for="category-select">Category <em>*</em></label>
-          <select name="category" id="category-select" required onchange="updatePreview()" class="eco-select">
-            {% for cat in categories %}
-              <option value="{{ cat }}" {% if cat == log.category %}selected{% endif %}>{{ cat }}</option>
-            {% endfor %}
-          </select>
-        </div>
-
-        <div class="eco-field">
-          <label class="eco-label" for="quantity-input">
-            Quantity <span id="unit-label" style="color:var(--text-muted);font-weight:400;">(units)</span> <em>*</em>
-          </label>
-          <input type="number" name="quantity" id="quantity-input" value="{{ log.quantity }}" min="0.001" step="any" required oninput="updatePreview()" class="eco-input" />
-        </div>
-
-        <div class="eco-field">
-          <label class="eco-label" for="activity-date">Activity Date <em>*</em></label>
-          <input type="date" id="activity-date" name="activity_date" value="{{ log.activity_date|date:'Y-m-d' }}" required class="eco-input" />
-        </div>
-
-        <div style="display:flex;justify-content:flex-end;gap:0.65rem;padding-top:0.75rem;border-top:1px solid var(--border-subtle);">
-          <a href="{% url 'manager_dashboard' %}" class="eco-btn eco-btn-ghost">Cancel</a>
-          <button type="submit" class="eco-btn eco-btn-primary">Save Changes</button>
-        </div>
-      </form>
-    </div>
+    <aside class="obsidian-deck" style="padding:1.5rem;">
+      <div class="mono" style="font-size:0.7rem;letter-spacing:0.08em;text-transform:uppercase;color:#34d399;margin-bottom:0.5rem;">
+        Recalculated Impact
+      </div>
+      <div id="co2-preview" style="font-family:var(--font-display);font-size:2.2rem;font-weight:700;color:#f4f7f5;line-height:1.1;margin-bottom:0.5rem;">
+        {{ log.emissions_amount|floatformat:4 }} kg CO₂
+      </div>
+      <p style="margin:0;font-size:0.82rem;color:#9bb0a6;">
+        Server recalculates emissions deterministically from quantity and GHG category factor when saved.
+      </p>
+    </aside>
   </div>
-
-</div>
 
 <script>
   var EMISSION_FACTORS = { Electricity: 0.85, Water: 0.30, Petrol: 2.31, Diesel: 2.68, Travel: 0.18 };

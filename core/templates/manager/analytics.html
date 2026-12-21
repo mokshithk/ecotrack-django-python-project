@@ -1,15 +1,14 @@
 ﻿{% extends 'manager/base_manager.html' %}
 
 {% block page_title %}Analytics{% endblock %}
-{% block breadcrumb %}Analytics{% endblock %}
 {% block nav_analytics %}active{% endblock %}
 
 {% block extra_head %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 <style>
-  .mgr-charts-grid {
+  .mgr-an-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: 0.9fr 1.1fr;
     gap: 1.25rem;
   }
 
@@ -20,111 +19,105 @@
   }
 
   @media (max-width: 900px) {
-    .mgr-charts-grid {
-      grid-template-columns: 1fr;
-    }
+    .mgr-an-grid { grid-template-columns: 1fr; }
   }
 </style>
 {% endblock %}
 
 {% block content %}
 
-  <div class="eco-page-head">
+  <div class="studio-head">
     <div>
-      <div class="eco-eyebrow">{{ org_name }} · Branch Analytics</div>
-      <h1 class="eco-page-title">Emissions Analytics</h1>
-      <p class="eco-page-subtitle">Last 6 months · {{ dept.name }}</p>
+      <div class="studio-kicker">{{ org_name }} · Branch Analytics</div>
+      <h1 class="studio-title">{{ dept.name }} Analytics</h1>
+      <p class="studio-subtitle">6-month trajectory and category distribution</p>
     </div>
 
-    <div class="eco-head-actions">
+    <div class="studio-actions">
       {% if viewed_by_admin %}
-        <a href="{% url 'dashboard' %}" class="eco-btn eco-btn-ghost eco-btn-sm">Back to Admin</a>
-        <a href="{% url 'eco_insights' %}?dept_id={{ dept.id }}" class="eco-btn eco-btn-secondary eco-btn-sm">View Insights</a>
+        <a href="{% url 'dashboard' %}" class="btn-studio btn-paper btn-sm">&larr; Admin</a>
+        <a href="{% url 'eco_insights' %}?dept_id={{ dept.id }}" class="btn-studio btn-pine btn-sm">Insights</a>
       {% elif has_data %}
-        <a href="{% url 'export_csv' %}" class="eco-btn eco-btn-secondary eco-btn-sm">
-          <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
-            <path d="M2.5 9.5v2a1 1 0 001 1h7a1 1 0 001-1v-2M7 2v7M4.5 6.5L7 9l2.5-2.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-          Export CSV
-        </a>
+        <a href="{% url 'export_csv' %}" class="btn-studio btn-pine btn-sm">Export CSV</a>
       {% endif %}
     </div>
   </div>
 
   {% if viewed_by_admin %}
-    <div class="eco-alert" style="border-color:var(--accent-border);background:var(--accent-soft);color:var(--text-primary);">
-      Viewing as Organization Admin · <strong style="margin:0 0.25rem;">{{ dept.name }}</strong> ({{ org_name }})
+    <div class="flash-banner" style="border-color:var(--pine-border);background:var(--ok-bg);color:var(--ok);">
+      Viewing as Organization Admin · {{ dept.name }} ({{ org_name }})
     </div>
   {% endif %}
 
   {% if has_data %}
 
-    <section class="eco-stat-grid">
-      <div class="eco-stat">
-        <div class="eco-stat-top"><span class="eco-stat-label">Total Emissions</span></div>
-        <div class="eco-stat-value">{{ total_emissions|floatformat:1 }}<span class="eco-stat-unit">kg CO₂</span></div>
-        <div class="eco-stat-meta">All-time departmental footprint</div>
+    <!-- Unified 3-Cell Metric Strip -->
+    <section class="metric-strip">
+      <div class="metric-cell">
+        <div class="metric-label">Total Emissions</div>
+        <div class="metric-val">{{ total_emissions|floatformat:1 }}<span class="metric-unit">kg CO₂</span></div>
+        <div class="metric-note">All-time departmental footprint</div>
       </div>
 
-      <div class="eco-stat">
-        <div class="eco-stat-top"><span class="eco-stat-label">Categories Tracked</span></div>
-        <div class="eco-stat-value">{{ category_count }}</div>
-        <div class="eco-stat-meta">Active consumption sources</div>
+      <div class="metric-cell">
+        <div class="metric-label">Active Categories</div>
+        <div class="metric-val">{{ category_count }}</div>
+        <div class="metric-note">Tracked resource types</div>
       </div>
 
-      <div class="eco-stat">
-        <div class="eco-stat-top"><span class="eco-stat-label">Entries Logged</span></div>
-        <div class="eco-stat-value">{{ entry_count }}</div>
-        <div class="eco-stat-meta">Recorded activity submissions</div>
+      <div class="metric-cell">
+        <div class="metric-label">Entries Logged</div>
+        <div class="metric-val">{{ entry_count }}</div>
+        <div class="metric-note">Submitted records</div>
       </div>
     </section>
 
-    <section class="mgr-charts-grid">
-      <div class="eco-card">
-        <div class="eco-card-header">
+    <section class="mgr-an-grid">
+      <div class="sheet">
+        <div class="sheet-head">
           <div>
-            <div class="eco-card-title">Emission Distribution</div>
-            <div class="eco-card-subtitle">All-time breakdown by category</div>
+            <div class="sheet-title">Emission Distribution</div>
+            <div class="sheet-sub">By category · all time</div>
           </div>
-          <span class="eco-badge">Source Mix</span>
+          <span class="pill">Source Mix</span>
         </div>
-        <div class="eco-card-body">
+        <div class="sheet-body">
           <div class="mgr-chart-box">
             <canvas id="doughnutChart"></canvas>
           </div>
         </div>
       </div>
 
-      <div class="eco-card">
-        <div class="eco-card-header">
+      <div class="sheet">
+        <div class="sheet-head">
           <div>
-            <div class="eco-card-title">6-Month Trend</div>
-            <div class="eco-card-subtitle">Total kg CO₂ per month</div>
+            <div class="sheet-title">6-Month Trend</div>
+            <div class="sheet-sub">Total kg CO₂ per month</div>
           </div>
-          <span class="eco-badge ok">Trajectory</span>
+          <span class="pill ok">Trajectory</span>
         </div>
-        <div class="eco-card-body">
+        <div class="sheet-body">
           <div class="mgr-chart-box">
             <canvas id="lineChart"></canvas>
           </div>
-          <div id="mgrTrendScrubber" class="eco-scrubber"></div>
+          <div id="mgrTrendScrubber" class="studio-scrubber"></div>
         </div>
       </div>
     </section>
 
   {% else %}
-    <div class="eco-card">
-      <div class="eco-empty">
-        <div class="eco-empty-title">No data recorded yet</div>
-        <p class="eco-empty-desc">
+    <div class="sheet">
+      <div class="studio-empty">
+        <div class="studio-empty-title">No data recorded yet</div>
+        <p class="studio-empty-desc">
           {% if viewed_by_admin %}
-            No activity data has been logged by this department manager yet.
+            No activity logs have been recorded by this branch manager yet.
           {% else %}
-            Start logging operational entries and your department charts will populate automatically.
+            Log your first resource entry to generate distribution and trend charts.
           {% endif %}
         </p>
         {% if not viewed_by_admin %}
-          <a href="{% url 'add_activity' %}" class="eco-btn eco-btn-primary eco-btn-sm">Log First Activity</a>
+          <a href="{% url 'add_activity' %}" class="btn-studio btn-pine btn-sm">Log First Activity</a>
         {% endif %}
       </div>
     </div>
@@ -137,22 +130,17 @@
 <script>
   (function () {
     'use strict';
-    Chart.defaults.color = '#94a3b8';
+    Chart.defaults.color = '#718079';
     Chart.defaults.font.family = "'Inter', sans-serif";
     Chart.defaults.font.size = 12;
 
-    var PALETTE = ['#34d399', '#38bdf8', '#f59e0b', '#fb7185', '#a78bfa'];
+    var PALETTE = ['#0c6244', '#0284c7', '#d97706', '#e11d48', '#7c3aed'];
     var tooltipPlugin = {
-      backgroundColor: '#171d26',
-      borderColor: 'rgba(255,255,255,0.12)',
-      borderWidth: 1,
-      titleColor: '#f1f5f9',
-      bodyColor: '#94a3b8',
+      backgroundColor: '#0f1814',
+      titleColor: '#f4f7f5',
+      bodyColor: '#cbd5d0',
       padding: 10,
-      cornerRadius: 8,
-      displayColors: true,
-      boxWidth: 10,
-      boxHeight: 10
+      cornerRadius: 8
     };
 
     var categoryLabels = {{ category_labels|safe }};
@@ -167,7 +155,7 @@
         datasets: [{
           data: categoryData,
           backgroundColor: PALETTE,
-          borderColor: '#12171e',
+          borderColor: '#ffffff',
           borderWidth: 3,
           hoverOffset: 6
         }]
@@ -178,46 +166,41 @@
         cutout: '64%',
         plugins: {
           legend: {
-            position: 'right',
-            labels: { color: '#cbd5e1', boxWidth: 10, boxHeight: 10, padding: 14, usePointStyle: true }
+            position: 'bottom',
+            labels: { color: '#43524b', boxWidth: 10, boxHeight: 10, padding: 14, usePointStyle: true }
           },
           tooltip: {
             ...tooltipPlugin,
-            callbacks: {
-              label: function (ctx) { return ' ' + ctx.label + ': ' + ctx.parsed.toLocaleString() + ' kg CO₂'; }
-            }
+            callbacks: { label: function (ctx) { return ' ' + ctx.label + ': ' + ctx.parsed.toLocaleString() + ' kg CO₂'; } }
           }
         }
       }
     });
 
     var lineCanvas = document.getElementById('lineChart');
-    var lineCtx = lineCanvas.getContext('2d');
-    var lineChart = new Chart(lineCtx, {
+    var lineChart = new Chart(lineCanvas.getContext('2d'), {
       type: 'line',
       data: {
         labels: monthLabels,
         datasets: [{
           label: 'kg CO₂',
           data: monthData,
-          borderColor: '#34d399',
+          borderColor: '#0c6244',
           backgroundColor: function (ctx) {
-            var c = ctx.chart.ctx;
-            var area = ctx.chart.chartArea;
+            var c = ctx.chart.ctx, area = ctx.chart.chartArea;
             if (!area) return 'transparent';
             var grad = c.createLinearGradient(0, area.top, 0, area.bottom);
-            grad.addColorStop(0, 'rgba(52, 211, 153, 0.22)');
-            grad.addColorStop(1, 'rgba(52, 211, 153, 0)');
+            grad.addColorStop(0, 'rgba(16, 185, 129, 0.22)');
+            grad.addColorStop(1, 'rgba(16, 185, 129, 0)');
             return grad;
           },
           fill: true,
-          tension: 0.35,
-          pointBackgroundColor: '#34d399',
-          pointBorderColor: '#12171e',
+          tension: 0.34,
+          pointBackgroundColor: '#0c6244',
+          pointBorderColor: '#ffffff',
           pointBorderWidth: 2,
           pointRadius: 3.5,
-          pointHoverRadius: 6,
-          borderWidth: 2
+          borderWidth: 2.2
         }]
       },
       options: {
@@ -227,13 +210,13 @@
         scales: {
           x: {
             grid: { display: false },
-            ticks: { color: '#64748b', font: { family: "'JetBrains Mono', monospace", size: 11 } },
+            ticks: { color: '#718079', font: { family: "'JetBrains Mono', monospace", size: 11 } },
             border: { display: false }
           },
           y: {
-            grid: { color: 'rgba(255,255,255,0.04)' },
+            grid: { color: 'rgba(15, 24, 20, 0.05)' },
             ticks: {
-              color: '#64748b',
+              color: '#718079',
               font: { family: "'JetBrains Mono', monospace", size: 11 },
               callback: function (v) { return v.toLocaleString() + ' kg'; }
             },
@@ -245,9 +228,7 @@
           legend: { display: false },
           tooltip: {
             ...tooltipPlugin,
-            callbacks: {
-              label: function (ctx) { return ' ' + ctx.parsed.y.toLocaleString() + ' kg CO₂'; }
-            }
+            callbacks: { label: function (ctx) { return ' ' + ctx.parsed.y.toLocaleString() + ' kg CO₂'; } }
           }
         }
       }
