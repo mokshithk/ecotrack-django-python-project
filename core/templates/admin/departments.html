@@ -1,44 +1,27 @@
 ﻿{% extends 'admin/base_admin.html' %}
 
 {% block page_title %}Departments{% endblock %}
-{% block breadcrumb %}Departments{% endblock %}
 {% block nav_departments %}active{% endblock %}
 
 {% block extra_head %}
 <style>
-  .dept-workspace {
-    display: grid;
-    grid-template-columns: 340px 1fr;
-    gap: 1.5rem;
-    align-items: start;
-  }
-
-  .dept-sticky-form {
-    position: sticky;
-    top: calc(var(--topbar-h) + 1.5rem);
-  }
-
-  .dept-filter-bar {
+  .dir-toolbar {
+    padding: 1rem 1.35rem;
     display: grid;
     grid-template-columns: 1fr 1fr auto;
     gap: 0.75rem;
     align-items: end;
-    padding: 1rem 1.25rem;
-    background: var(--surface-1);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-lg);
-    margin-bottom: 1rem;
+    margin-bottom: 1.25rem;
   }
 
-  .dept-avatar {
-    width: 32px;
-    height: 32px;
-    border-radius: var(--radius-sm);
-    background: var(--accent-soft);
-    border: 1px solid var(--accent-border);
-    color: var(--accent);
+  .dept-badge-sq {
+    width: 34px;
+    height: 34px;
+    border-radius: var(--r-sm);
+    background: var(--obsidian-1);
+    color: var(--emerald-bright);
     font-family: var(--font-mono);
-    font-size: 0.72rem;
+    font-size: 0.74rem;
     font-weight: 600;
     display: inline-flex;
     align-items: center;
@@ -46,218 +29,189 @@
     flex-shrink: 0;
   }
 
-  .dept-name-cell {
-    display: flex;
-    align-items: center;
-    gap: 0.7rem;
-  }
-
-  .dept-actions-cell {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 0.4rem;
-  }
-
-  @media (max-width: 1080px) {
-    .dept-workspace {
-      grid-template-columns: 1fr;
-    }
-    .dept-sticky-form {
-      position: static;
-    }
-  }
-
-  @media (max-width: 680px) {
-    .dept-filter-bar {
-      grid-template-columns: 1fr;
-    }
+  @media (max-width: 720px) {
+    .dir-toolbar { grid-template-columns: 1fr; }
   }
 </style>
 {% endblock %}
 
 {% block content %}
 
-  <div class="eco-page-head">
+  <div class="studio-head">
     <div>
-      <div class="eco-eyebrow">{{ org_name|default:"EcoTrack" }} · Structure</div>
-      <h1 class="eco-page-title">Department Management</h1>
-      <p class="eco-page-subtitle">Provision divisions, assign manager credentials, and audit departmental boundaries.</p>
+      <div class="studio-kicker">{{ org_name|default:"EcoTrack" }} · Organization Structure</div>
+      <h1 class="studio-title">Departments Directory</h1>
+      <p class="studio-subtitle">Manage division boundaries, assigned managers, and audit links.</p>
     </div>
-    <div class="eco-head-actions">
-      <span class="eco-badge ok">
-        <span class="eco-badge-dot"></span>
-        {{ departments|length }} Department{{ departments|length|pluralize }}
-      </span>
+
+    <div class="studio-actions">
+      <span class="pill ok"><span class="pill-dot"></span>{{ departments|length }} Division{{ departments|length|pluralize }}</span>
+      <button type="button" class="btn-studio btn-pine btn-sm" onclick="openDeptDrawer()">+ New Department</button>
     </div>
   </div>
 
-  <div class="dept-workspace">
-    <!-- Add Department Form -->
-    <div class="eco-card dept-sticky-form">
-      <div class="eco-card-header">
-        <div>
-          <div class="eco-card-title">Register Department</div>
-          <div class="eco-card-subtitle">Creates division and manager login</div>
-        </div>
-      </div>
+  <!-- Filter Toolbar -->
+  <form class="sheet dir-toolbar" method="GET" action="">
+    <div class="field-group">
+      <label class="field-label" for="dp-search">Search name or manager</label>
+      <input class="field-control" type="text" id="dp-search" name="search" placeholder="e.g. Logistics, john@" value="{{ search_query|default:'' }}" autocomplete="off" />
+    </div>
 
-      <div class="eco-card-body">
-        <form method="POST" action="{% url 'department_list' %}" style="display:flex;flex-direction:column;gap:1rem;">
-          {% csrf_token %}
+    <div class="field-group">
+      <label class="field-label" for="dp-location-filter">Filter by location</label>
+      <input class="field-control" type="text" id="dp-location-filter" name="location" placeholder="e.g. Mumbai HQ" value="{{ location_query|default:'' }}" autocomplete="off" />
+    </div>
 
-          <div class="eco-field">
-            <label class="eco-label" for="dp-name">Department Name <em>*</em></label>
-            <input class="eco-input" type="text" id="dp-name" name="name" placeholder="e.g. Logistics, Engineering" required autocomplete="off" />
-          </div>
+    <div style="display:flex;gap:0.45rem;">
+      <button type="submit" class="btn-studio btn-dark">Search</button>
+      {% if search_query or location_query %}
+        <a href="{% url 'department_list' %}" class="btn-studio btn-paper">Clear</a>
+      {% endif %}
+    </div>
+  </form>
 
-          <div class="eco-field">
-            <label class="eco-label" for="dp-loc">Location <em>*</em></label>
-            <input class="eco-input" type="text" id="dp-loc" name="location" placeholder="e.g. Bengaluru HQ, Plant B" required autocomplete="off" />
-          </div>
-
-          <div class="eco-field">
-            <label class="eco-label" for="dp-email">Manager Email / Username <em>*</em></label>
-            <input class="eco-input" type="email" id="dp-email" name="email" placeholder="manager@company.com" required autocomplete="off" />
-          </div>
-
-          <div class="eco-field">
-            <label class="eco-label" for="dp-pass">Initial Password <em>*</em></label>
-            <input class="eco-input" type="password" id="dp-pass" name="password" placeholder="Minimum 8 characters" required autocomplete="new-password" />
-          </div>
-
-          <button type="submit" class="eco-btn eco-btn-primary" style="width:100%;margin-top:0.25rem;">
-            <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
-              <path d="M8 3.5v9M3.5 8h9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
-            </svg>
-            Add Department
-          </button>
-        </form>
+  <!-- Full-Width Directory Table -->
+  <section class="sheet">
+    <div class="sheet-head">
+      <div>
+        <div class="sheet-title">Registered Divisions</div>
+        <div class="sheet-sub">{{ departments|length }} result{{ departments|length|pluralize }}</div>
       </div>
     </div>
 
-    <!-- Search + Directory Table -->
-    <div>
-      <form class="dept-filter-bar" method="GET" action="">
-        <div class="eco-field">
-          <label class="eco-label" for="dp-search">Search name or manager</label>
-          <input class="eco-input" type="text" id="dp-search" name="search" placeholder="e.g. Finance, john@..." value="{{ search_query|default:'' }}" autocomplete="off" />
+    {% if departments %}
+      <div class="ledger-scroll">
+        <table class="ledger-table">
+          <thead>
+            <tr>
+              <th>Division</th>
+              <th>Location</th>
+              <th>Manager Account</th>
+              <th>Status</th>
+              <th>Created</th>
+              <th class="col-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for dept in departments %}
+              <tr>
+                <td>
+                  <div style="display:flex;align-items:center;gap:0.75rem;">
+                    <span class="dept-badge-sq">{{ dept.name|slice:":2"|upper }}</span>
+                    <span style="font-weight:600;">{{ dept.name }}</span>
+                  </div>
+                </td>
+                <td style="color:var(--ink-2);">{{ dept.location }}</td>
+                <td class="mono" style="font-size:0.8rem;color:var(--ink-2);">{{ dept.managed_by.username|default:"Unassigned" }}</td>
+                <td><span class="pill ok"><span class="pill-dot"></span>Active</span></td>
+                <td class="mono" style="font-size:0.78rem;color:var(--ink-3);">{{ dept.created_at|date:"d M Y" }}</td>
+                <td class="col-right" style="white-space:nowrap;">
+                  <div style="display:inline-flex;align-items:center;gap:0.4rem;">
+                    <a href="{% url 'department_detail' dept.id %}" class="btn-studio btn-paper btn-sm">Insights</a>
+                    <a href="{% url 'edit_department' dept.id %}" class="icon-btn" title="Edit {{ dept.name }}">
+                      <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+                        <path d="M11.5 2.5a1.8 1.8 0 012.5 2.5L5.5 13.5 2 14.5l1-3.5 8.5-8.5z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
+                      </svg>
+                    </a>
+                    <button type="button" class="icon-btn danger" title="Delete {{ dept.name }}" onclick="openDeptDeleteModal('{{ dept.name|escapejs }}', '{% url 'delete_department' dept.id %}')">
+                      <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+                        <path d="M2.5 4.5h11M6 4.5V3a1 1 0 011-1h2a1 1 0 011 1v1.5M4 4.5l.7 8.5a1 1 0 001 .9h4.6a1 1 0 001-.9l.7-8.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+                      </svg>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="studio-empty">
+        <div class="studio-empty-title">
+          {% if search_query or location_query %}No matching divisions{% else %}No departments yet{% endif %}
         </div>
-
-        <div class="eco-field">
-          <label class="eco-label" for="dp-location-filter">Filter by location</label>
-          <input class="eco-input" type="text" id="dp-location-filter" name="location" placeholder="e.g. Mumbai HQ" value="{{ location_query|default:'' }}" autocomplete="off" />
-        </div>
-
-        <div style="display:flex;gap:0.45rem;">
-          <button type="submit" class="eco-btn eco-btn-secondary">Search</button>
+        <p class="studio-empty-desc">
           {% if search_query or location_query %}
-            <a href="{% url 'department_list' %}" class="eco-btn eco-btn-ghost">Clear</a>
+            Try clearing your search filter or adjusting your location keyword.
+          {% else %}
+            Add your first department and manager account using the slide-over drawer.
           {% endif %}
+        </p>
+        <button type="button" class="btn-studio btn-pine btn-sm" onclick="openDeptDrawer()">+ New Department</button>
+      </div>
+    {% endif %}
+  </section>
+
+  <!-- Right Slide-Over Drawer for Creating Department -->
+  <div class="drawer-backdrop" id="deptDrawerBackdrop" onclick="closeDeptDrawer()"></div>
+  <aside class="drawer-panel" id="deptDrawer" aria-label="Register Department">
+    <div class="drawer-head">
+      <div>
+        <div class="sheet-title">Register Department</div>
+        <div class="sheet-sub">Provisions a division and manager account</div>
+      </div>
+      <button type="button" class="icon-btn" onclick="closeDeptDrawer()" aria-label="Close">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+          <path d="M2 2l8 8M10 2L2 10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="drawer-body">
+      <form method="POST" action="{% url 'department_list' %}" style="display:flex;flex-direction:column;gap:1.1rem;">
+        {% csrf_token %}
+
+        <div class="field-group">
+          <label class="field-label" for="dp-name">Department Name <em>*</em></label>
+          <input class="field-control" type="text" id="dp-name" name="name" placeholder="e.g. Logistics, Engineering" required autocomplete="off" />
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="dp-loc">Location <em>*</em></label>
+          <input class="field-control" type="text" id="dp-loc" name="location" placeholder="e.g. Bengaluru HQ, Plant B" required autocomplete="off" />
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="dp-email">Manager Email / Username <em>*</em></label>
+          <input class="field-control" type="email" id="dp-email" name="email" placeholder="manager@company.com" required autocomplete="off" />
+          <span class="field-hint">Used by the department head to sign in.</span>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="dp-pass">Initial Password <em>*</em></label>
+          <input class="field-control" type="password" id="dp-pass" name="password" placeholder="Minimum 8 characters" required autocomplete="new-password" />
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;gap:0.6rem;padding-top:1rem;border-top:1px solid var(--line);margin-top:0.5rem;">
+          <button type="button" class="btn-studio btn-paper" onclick="closeDeptDrawer()">Cancel</button>
+          <button type="submit" class="btn-studio btn-pine">Add Department</button>
         </div>
       </form>
-
-      <div class="eco-card">
-        <div class="eco-card-header">
-          <div>
-            <div class="eco-card-title">Registered Departments</div>
-            <div class="eco-card-subtitle">{{ departments|length }} matching unit{{ departments|length|pluralize }}</div>
-          </div>
-        </div>
-
-        {% if departments %}
-          <div class="eco-table-scroll">
-            <table class="eco-table">
-              <thead>
-                <tr>
-                  <th>Department</th>
-                  <th>Location</th>
-                  <th>Manager</th>
-                  <th>Added</th>
-                  <th class="col-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {% for dept in departments %}
-                  <tr>
-                    <td>
-                      <div class="dept-name-cell">
-                        <span class="dept-avatar">{{ dept.name|slice:":2"|upper }}</span>
-                        <div>
-                          <div style="font-weight:600;">{{ dept.name }}</div>
-                          <span class="eco-badge ok" style="margin-top:0.2rem;padding:0.1rem 0.45rem;font-size:0.68rem;">Active</span>
-                        </div>
-                      </div>
-                    </td>
-                    <td style="color:var(--text-secondary);">{{ dept.location }}</td>
-                    <td class="mono" style="font-size:0.8rem;color:var(--text-secondary);">{{ dept.managed_by.username|default:"Unassigned" }}</td>
-                    <td class="mono" style="font-size:0.78rem;color:var(--text-muted);">{{ dept.created_at|date:"d M Y" }}</td>
-                    <td>
-                      <div class="dept-actions-cell">
-                        <a href="{% url 'department_detail' dept.id %}" class="eco-btn eco-btn-ghost eco-btn-sm">Insights</a>
-                        <a href="{% url 'edit_department' dept.id %}" class="eco-icon-btn" title="Edit {{ dept.name }}">
-                          <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
-                            <path d="M11.5 2.5a1.8 1.8 0 012.5 2.5L5.5 13.5 2 14.5l1-3.5 8.5-8.5z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
-                          </svg>
-                        </a>
-                        <button type="button"
-                                class="eco-icon-btn danger"
-                                title="Delete {{ dept.name }}"
-                                onclick="openDeptDeleteModal('{{ dept.name|escapejs }}', '{% url 'delete_department' dept.id %}')">
-                          <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
-                            <path d="M2.5 4.5h11M6 4.5V3a1 1 0 011-1h2a1 1 0 011 1v1.5M4 4.5l.7 8.5a1 1 0 001 .9h4.6a1 1 0 001-.9l.7-8.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
-                          </svg>
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                {% endfor %}
-              </tbody>
-            </table>
-          </div>
-        {% else %}
-          <div class="eco-empty">
-            <div class="eco-empty-title">
-              {% if search_query or location_query %}No matching departments{% else %}No departments added yet{% endif %}
-            </div>
-            <p class="eco-empty-desc">
-              {% if search_query or location_query %}
-                Adjust your search or location query to see registered departments.
-              {% else %}
-                Use the registration panel to add your organization's first department and manager account.
-              {% endif %}
-            </p>
-            {% if search_query or location_query %}
-              <a href="{% url 'department_list' %}" class="eco-btn eco-btn-secondary eco-btn-sm">Clear filters</a>
-            {% endif %}
-          </div>
-        {% endif %}
-      </div>
     </div>
-  </div>
+  </aside>
 
-  <!-- Clean Delete Confirmation Modal -->
-  <div class="eco-modal-backdrop" id="deptDeleteModal">
-    <div class="eco-modal">
-      <div class="eco-modal-head">
-        <span style="font-family:var(--font-display);font-weight:600;color:var(--text-primary);">Delete Department</span>
-        <button type="button" class="eco-icon-btn" onclick="closeDeptDeleteModal()" aria-label="Close">
+  <!-- Delete Confirmation Modal -->
+  <div class="modal-backdrop" id="deptDeleteModal">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <span style="font-family:var(--font-display);font-weight:700;">Delete Department</span>
+        <button type="button" class="icon-btn" onclick="closeDeptDeleteModal()" aria-label="Close">
           <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
             <path d="M2 2l8 8M10 2L2 10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
           </svg>
         </button>
       </div>
-      <div class="eco-modal-body">
-        <p style="margin:0;color:var(--text-secondary);font-size:0.9rem;line-height:1.6;">
-          Are you sure you want to permanently remove <strong id="deptDeleteName" style="color:var(--text-primary);"></strong>?
-          This also deletes its manager login and associated emission records.
+      <div class="modal-body">
+        <p style="margin:0;color:var(--ink-2);font-size:0.9rem;line-height:1.6;">
+          Are you sure you want to permanently remove <strong id="deptDeleteName" style="color:var(--ink-1);"></strong>?
+          This deletes its manager login and all emission records.
         </p>
       </div>
       <form id="deptDeleteForm" method="POST">
         {% csrf_token %}
-        <div class="eco-modal-foot">
-          <button type="button" class="eco-btn eco-btn-ghost eco-btn-sm" onclick="closeDeptDeleteModal()">Cancel</button>
-          <button type="submit" class="eco-btn eco-btn-danger-solid eco-btn-sm">Delete Department</button>
+        <div class="modal-foot">
+          <button type="button" class="btn-studio btn-paper btn-sm" onclick="closeDeptDeleteModal()">Cancel</button>
+          <button type="submit" class="btn-studio btn-danger-solid btn-sm">Delete Department</button>
         </div>
       </form>
     </div>
@@ -267,6 +221,15 @@
 
 {% block extra_scripts %}
 <script>
+  function openDeptDrawer() {
+    document.getElementById('deptDrawerBackdrop').classList.add('open');
+    document.getElementById('deptDrawer').classList.add('open');
+    document.getElementById('dp-name').focus();
+  }
+  function closeDeptDrawer() {
+    document.getElementById('deptDrawerBackdrop').classList.remove('open');
+    document.getElementById('deptDrawer').classList.remove('open');
+  }
   function openDeptDeleteModal(name, actionUrl) {
     document.getElementById('deptDeleteName').textContent = name;
     document.getElementById('deptDeleteForm').action = actionUrl;
@@ -279,7 +242,7 @@
     if (e.target === this) closeDeptDeleteModal();
   });
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') closeDeptDeleteModal();
+    if (e.key === 'Escape') { closeDeptDrawer(); closeDeptDeleteModal(); }
   });
 </script>
 {% endblock %}
