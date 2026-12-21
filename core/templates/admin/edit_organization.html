@@ -1,60 +1,83 @@
 ﻿{% extends 'admin/base_admin.html' %}
 
 {% block page_title %}Organization Settings{% endblock %}
-{% block breadcrumb %}Organization{% endblock %}
 {% block nav_org %}active{% endblock %}
 
-{% block content %}
-<div style="max-width:680px;margin:0 auto;">
+{% block extra_head %}
+<style>
+  .settings-split {
+    display: grid;
+    grid-template-columns: 0.72fr 1.28fr;
+    gap: 1.5rem;
+    align-items: start;
+  }
+  @media (max-width: 820px) {
+    .settings-split { grid-template-columns: 1fr; }
+  }
+</style>
+{% endblock %}
 
-  <div class="eco-page-head" style="align-items:center;">
+{% block content %}
+  <div class="studio-head">
     <div>
-      <div class="eco-eyebrow">Workspace Profile</div>
-      <h1 class="eco-page-title">Organization Settings</h1>
-      <p class="eco-page-subtitle">Maintain company metadata used in strategic reports and exports.</p>
+      <div class="studio-kicker">Workspace Profile</div>
+      <h1 class="studio-title">Organization Settings</h1>
+      <p class="studio-subtitle">Update corporate details used across dashboards and strategic reports.</p>
     </div>
-    <span class="eco-badge ok"><span class="eco-badge-dot"></span>{{ org.name }}</span>
+    <div class="studio-actions">
+      <a href="{% url 'dashboard' %}" class="btn-studio btn-paper btn-sm">&larr; Overview</a>
+    </div>
   </div>
 
-  <div class="eco-card">
-    <div class="eco-card-header">
-      <div>
-        <div class="eco-card-title">Corporate Profile</div>
-        <div class="eco-card-subtitle">Created {{ org.created_at|date:"d M Y" }} · Org ID #{{ org.id }}</div>
+  <div class="settings-split">
+    <div class="obsidian-deck" style="padding:1.5rem;">
+      <div class="mono" style="font-size:0.7rem;letter-spacing:0.08em;text-transform:uppercase;color:#34d399;margin-bottom:0.5rem;">Corporate Boundary</div>
+      <h2 style="font-size:1.3rem;margin-bottom:0.4rem;">{{ org.name }}</h2>
+      <p style="margin:0 0 1.25rem;font-size:0.84rem;color:#9bb0a6;">
+        {{ org.industry|default:"General Industry" }}{% if org.country %} · {{ org.country }}{% endif %}
+      </p>
+      <div style="padding-top:1rem;border-top:1px solid var(--obsidian-line);display:flex;justify-content:space-between;font-size:0.78rem;color:#8da097;">
+        <span>Since {{ org.created_at|date:"d M Y" }}</span>
+        <span class="mono">ORG #{{ org.id }}</span>
       </div>
     </div>
 
-    <div class="eco-card-body">
-      <form method="POST" action="" style="display:flex;flex-direction:column;gap:1.15rem;">
-        {% csrf_token %}
+    <div class="sheet">
+      <div class="sheet-head">
+        <div>
+          <div class="sheet-title">Profile Details</div>
+          <div class="sheet-sub">Used in executive briefs and report headers</div>
+        </div>
+      </div>
 
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;">
-          <div class="eco-field">
-            <label class="eco-label" for="eo-name">Organization Name <em>*</em></label>
-            <input class="eco-input" type="text" id="eo-name" name="name" value="{{ org.name }}" placeholder="e.g. Acme Industrial" required autocomplete="organization" />
-            <span class="eco-hint">Shown in workspace headers and PDF/CSV exports.</span>
+      <div class="sheet-body">
+        <form method="POST" action="" style="display:flex;flex-direction:column;gap:1.15rem;">
+          {% csrf_token %}
+
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;">
+            <div class="field-group">
+              <label class="field-label" for="eo-name">Organization Name <em>*</em></label>
+              <input class="field-control" type="text" id="eo-name" name="name" value="{{ org.name }}" placeholder="e.g. Acme Industrial" required autocomplete="organization" />
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="eo-country">Country / Region</label>
+              <input class="field-control" type="text" id="eo-country" name="country" value="{{ org.country|default:'' }}" placeholder="e.g. India, Germany" autocomplete="country-name" />
+            </div>
           </div>
 
-          <div class="eco-field">
-            <label class="eco-label" for="eo-country">Country / Region</label>
-            <input class="eco-input" type="text" id="eo-country" name="country" value="{{ org.country|default:'' }}" placeholder="e.g. India, Germany" autocomplete="country-name" />
-            <span class="eco-hint">Used for regional sustainability context.</span>
+          <div class="field-group">
+            <label class="field-label" for="eo-industry">Industry Sector</label>
+            <input class="field-control" type="text" id="eo-industry" name="industry" value="{{ org.industry|default:'' }}" placeholder="e.g. Manufacturing, Logistics, Technology" autocomplete="off" />
+            <span class="field-hint">Gives sector benchmarks to AI sustainability recommendations.</span>
           </div>
-        </div>
 
-        <div class="eco-field">
-          <label class="eco-label" for="eo-industry">Industry Sector</label>
-          <input class="eco-input" type="text" id="eo-industry" name="industry" value="{{ org.industry|default:'' }}" placeholder="e.g. Manufacturing, Logistics, Technology" autocomplete="off" />
-          <span class="eco-hint">Provides sector context for AI sustainability briefs.</span>
-        </div>
-
-        <div style="display:flex;justify-content:flex-end;gap:0.65rem;padding-top:0.75rem;border-top:1px solid var(--border-subtle);">
-          <a href="{% url 'dashboard' %}" class="eco-btn eco-btn-ghost">Cancel</a>
-          <button type="submit" class="eco-btn eco-btn-primary">Save Changes</button>
-        </div>
-      </form>
+          <div style="display:flex;justify-content:flex-end;gap:0.6rem;padding-top:0.9rem;border-top:1px solid var(--line);">
+            <a href="{% url 'dashboard' %}" class="btn-studio btn-paper">Cancel</a>
+            <button type="submit" class="btn-studio btn-pine">Save Changes</button>
+          </div>
+        </form>
+      </div>
     </div>
   </div>
-
-</div>
 {% endblock %}

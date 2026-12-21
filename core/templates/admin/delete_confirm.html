@@ -1,29 +1,28 @@
 {% extends 'admin/base_admin.html' %}
 
 {% block page_title %}Confirm Deletion{% endblock %}
-{% block breadcrumb %}Departments / Delete{% endblock %}
 {% block nav_departments %}active{% endblock %}
 
 {% block content %}
 <div style="max-width:520px;margin:2rem auto;">
-  <div class="eco-card">
-    <div class="eco-card-header">
+  <div class="sheet">
+    <div class="sheet-head">
       <div>
-        <div class="eco-card-title" style="color:var(--status-danger);">Confirm Department Deletion</div>
-        <div class="eco-card-subtitle">Permanent action · cannot be undone</div>
+        <div class="sheet-title" style="color:var(--danger);">Confirm Department Deletion</div>
+        <div class="sheet-sub">Permanent action · cannot be undone</div>
       </div>
     </div>
-    <div class="eco-card-body">
-      <p style="margin:0 0 1rem;color:var(--text-secondary);font-size:0.9rem;">
-        You are about to delete <strong style="color:var(--text-primary);">{{ dept.name }}</strong>.
+    <div class="sheet-body">
+      <p style="margin:0 0 1rem;color:var(--ink-2);font-size:0.9rem;">
+        You are about to permanently remove <strong style="color:var(--ink-1);">{{ dept.name }}</strong>.
       </p>
-      <div class="eco-alert error" style="margin-bottom:1.25rem;">
-        This will also remove manager account <strong style="margin:0 0.25rem;">{{ dept.managed_by.username|default:"N/A" }}</strong> and all associated activity logs.
+      <div class="flash-banner error" style="margin-bottom:1.25rem;">
+        This also removes manager account <strong style="margin:0 0.25rem;">{{ dept.managed_by.username|default:"N/A" }}</strong> and all logged activity entries.
       </div>
-      <form method="POST" style="display:flex;justify-content:flex-end;gap:0.65rem;">
+      <form method="POST" style="display:flex;justify-content:flex-end;gap:0.6rem;">
         {% csrf_token %}
-        <a href="{% url 'department_list' %}" class="eco-btn eco-btn-ghost">Cancel</a>
-        <button type="submit" class="eco-btn eco-btn-danger-solid">Delete Everything</button>
+        <a href="{% url 'department_list' %}" class="btn-studio btn-paper">Cancel</a>
+        <button type="submit" class="btn-studio btn-danger-solid">Delete Everything</button>
       </form>
     </div>
   </div>

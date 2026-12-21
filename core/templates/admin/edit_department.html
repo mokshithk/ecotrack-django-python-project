@@ -1,52 +1,77 @@
 ﻿{% extends 'admin/base_admin.html' %}
 
 {% block page_title %}Edit Department{% endblock %}
-{% block breadcrumb %}Departments / Edit{% endblock %}
 {% block nav_departments %}active{% endblock %}
 
-{% block content %}
-<div style="max-width:680px;margin:0 auto;">
+{% block extra_head %}
+<style>
+  .settings-split {
+    display: grid;
+    grid-template-columns: 0.72fr 1.28fr;
+    gap: 1.5rem;
+    align-items: start;
+  }
+  @media (max-width: 820px) {
+    .settings-split { grid-template-columns: 1fr; }
+  }
+</style>
+{% endblock %}
 
-  <div class="eco-page-head" style="align-items:center;">
+{% block content %}
+  <div class="studio-head">
     <div>
-      <div class="eco-eyebrow">Department Settings</div>
-      <h1 class="eco-page-title">Edit Department</h1>
-      <p class="eco-page-subtitle">Update division naming and operating location for reports.</p>
+      <div class="studio-kicker">Departments / Edit</div>
+      <h1 class="studio-title">{{ dept.name }}</h1>
+      <p class="studio-subtitle">Modify division identity and physical site boundary.</p>
     </div>
-    <span class="eco-badge ok"><span class="eco-badge-dot"></span>{{ dept.name }}</span>
+    <div class="studio-actions">
+      <a href="{% url 'department_list' %}" class="btn-studio btn-paper btn-sm">&larr; Directory</a>
+    </div>
   </div>
 
-  <div class="eco-card">
-    <div class="eco-card-header">
-      <div>
-        <div class="eco-card-title">Division Details</div>
-        <div class="eco-card-subtitle">Created {{ dept.created_at|date:"d M Y" }} · ID #{{ dept.id }}</div>
+  <div class="settings-split">
+    <div class="obsidian-deck" style="padding:1.5rem;">
+      <div class="mono" style="font-size:0.7rem;letter-spacing:0.08em;text-transform:uppercase;color:#34d399;margin-bottom:0.5rem;">Division Record</div>
+      <h2 style="font-size:1.25rem;margin-bottom:0.4rem;">{{ dept.name }}</h2>
+      <p style="margin:0 0 1.25rem;font-size:0.84rem;color:#9bb0a6;">
+        Manager: {{ dept.managed_by.username|default:"Unassigned" }}
+      </p>
+      <div style="padding-top:1rem;border-top:1px solid var(--obsidian-line);display:flex;justify-content:space-between;font-size:0.78rem;color:#8da097;">
+        <span>Created {{ dept.created_at|date:"d M Y" }}</span>
+        <span class="mono">ID #{{ dept.id }}</span>
       </div>
     </div>
 
-    <div class="eco-card-body">
-      <form method="POST" action="" style="display:flex;flex-direction:column;gap:1.15rem;">
-        {% csrf_token %}
-
-        <div class="eco-field">
-          <label class="eco-label" for="ed-name">Department Name <em>*</em></label>
-          <input class="eco-input" type="text" id="ed-name" name="name" value="{{ dept.name }}" placeholder="e.g. Engineering, Finance" required autocomplete="off" />
-          <span class="eco-hint">Displayed across analytics, league tables, and CSV exports.</span>
+    <div class="sheet">
+      <div class="sheet-head">
+        <div>
+          <div class="sheet-title">Division Configuration</div>
+          <div class="sheet-sub">Applied across reports, charts, and CSV exports</div>
         </div>
+      </div>
 
-        <div class="eco-field">
-          <label class="eco-label" for="ed-location">Location <em>*</em></label>
-          <input class="eco-input" type="text" id="ed-location" name="location" value="{{ dept.location }}" placeholder="e.g. Mumbai HQ, Plant West" required autocomplete="off" />
-          <span class="eco-hint">Physical site or regional boundary for this division.</span>
-        </div>
+      <div class="sheet-body">
+        <form method="POST" action="" style="display:flex;flex-direction:column;gap:1.15rem;">
+          {% csrf_token %}
 
-        <div style="display:flex;justify-content:flex-end;gap:0.65rem;padding-top:0.75rem;border-top:1px solid var(--border-subtle);">
-          <a href="{% url 'department_list' %}" class="eco-btn eco-btn-ghost">Cancel</a>
-          <button type="submit" class="eco-btn eco-btn-primary">Save Changes</button>
-        </div>
-      </form>
+          <div class="field-group">
+            <label class="field-label" for="ed-name">Department Name <em>*</em></label>
+            <input class="field-control" type="text" id="ed-name" name="name" value="{{ dept.name }}" placeholder="e.g. Engineering, Logistics" required autocomplete="off" />
+            <span class="field-hint">Display name shown in league tables and telemetry.</span>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="ed-location">Location <em>*</em></label>
+            <input class="field-control" type="text" id="ed-location" name="location" value="{{ dept.location }}" placeholder="e.g. Mumbai HQ, Plant West" required autocomplete="off" />
+            <span class="field-hint">Site or geographic region for this operational unit.</span>
+          </div>
+
+          <div style="display:flex;justify-content:flex-end;gap:0.6rem;padding-top:0.9rem;border-top:1px solid var(--line);">
+            <a href="{% url 'department_list' %}" class="btn-studio btn-paper">Cancel</a>
+            <button type="submit" class="btn-studio btn-pine">Save Changes</button>
+          </div>
+        </form>
+      </div>
     </div>
   </div>
-
-</div>
 {% endblock %}
