@@ -1026,3 +1026,36 @@ textarea.field-control {
   html { scroll-behavior: auto; }
   .eco-reveal { opacity: 1; transform: none; transition: none; }
 }
+
+/* ---------- Keyboard Focus & Print Report Polish ---------- */
+:where(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--pine);
+  outline-offset: 2px;
+}
+
+@media print {
+  body,
+  body.studio-shell {
+    background: #ffffff !important;
+  }
+  .studio-header,
+  .eco-scroll-progress,
+  .studio-actions,
+  .studio-scrubber,
+  .period-switch,
+  .drawer-backdrop,
+  .drawer-panel,
+  .modal-backdrop {
+    display: none !important;
+  }
+  .studio-main {
+    max-width: none;
+    padding: 0;
+  }
+  .sheet,
+  .metric-strip,
+  .obsidian-deck {
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+}
