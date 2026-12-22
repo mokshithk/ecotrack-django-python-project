@@ -52,11 +52,13 @@ Rules:
 - Format output using short paragraphs or bullet points.
 - Maximum 300 words total.
 """
-        response = model.generate_content(prompt)
+        response = model.generate_content(prompt, request_options={"timeout": 20})
         return response.text.strip()
 
     except Exception as exc:
-        # Check if the model name itself is the issue
-        if "404" in str(exc):
+        err_text = str(exc)
+        if "DeadlineExceeded" in err_text or "timed out" in err_text.lower() or "504" in err_text:
+            return "AI analysis timed out. Please click Refresh to try again."
+        if "404" in err_text:
             return "AI Error: Model version mismatch. Please use 'gemini-3-flash' or 'gemini-3.1-flash-lite'."
         return f"AI analysis temporarily unavailable. (Error: {exc})"
