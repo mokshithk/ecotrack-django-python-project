@@ -194,6 +194,10 @@
       range.min = 0;
       range.max = maxIdx;
       range.value = clamped;
+      range.setAttribute('aria-valuemin', '0');
+      range.setAttribute('aria-valuemax', String(maxIdx));
+      range.setAttribute('aria-valuenow', String(clamped));
+      range.setAttribute('aria-valuetext', state.labels[clamped] || '');
       var pct = maxIdx === 0 ? 100 : (clamped / maxIdx) * 100;
       range.style.setProperty('--scrub-pct', pct + '%');
 
@@ -246,6 +250,23 @@
 
     range.addEventListener('input', function () {
       selectIndex(parseInt(range.value, 10));
+    });
+
+    range.addEventListener('keydown', function (e) {
+      var cur = parseInt(range.value, 10) || 0;
+      if (e.key === 'Home') {
+        e.preventDefault();
+        selectIndex(0);
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        selectIndex(state.labels.length - 1);
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        selectIndex(cur - 1);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        selectIndex(cur + 1);
+      }
     });
 
     renderTicks(state.labels.length - 1);
