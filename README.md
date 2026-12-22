@@ -59,11 +59,10 @@ EcoTrack/
 │   ├── models.py           # Database Schemas (Organization, Department, ActivityLog, Goal)
 │   ├── views.py            # Business Logic, Analytics, AI Caching, & Auth
 │   ├── urls.py             # Route URL patterns
+│   ├── static/core/        # Shared Design System CSS & Scroll/Chart Scrub JS
 │   └── templates/          # Responsive HTML Dashboards (Admin & Manager)
 │
-├── static/                 # Stylesheets, Custom JS Scripts, & UI Assets
 ├── manage.py               # Django CLI Script
-├── requirements.txt        # Project Dependencies
 └── README.md               # Repository Documentation
 
 ```
@@ -101,49 +100,57 @@ EcoTrack/
 <br>
 <br>
 <br>
-🚀 Local Installation & Setup
-Prerequisites
-Python 3.10+ installed
+## 🚀 Local Installation & Setup
 
-Git installed
+### Prerequisites
+- Python 3.10+ installed
+- Git installed
 
-Step-by-Step Setup
-Clone the Repository:
+### Step-by-Step Setup
 
-Bash
-git clone [https://github.com/mokshithk/EcoTrack.git](https://github.com/mokshithk/ecotrack-django-python-project)
-cd EcoTrack
-Create & Activate a Virtual Environment:
+1. **Clone the repository:**
+   ```bash
+   git clone https://github.com/mokshithk/ecotrack-django-python-project.git
+   cd ecotrack-django-python-project
+   ```
 
-Bash
-python -m venv env
+2. **Create and activate a virtual environment:**
+   ```bash
+   python -m venv env
 
-# On Windows:
-env\Scripts\activate
+   # On Windows:
+   env\Scripts\activate
 
-# On macOS/Linux:
-source env/bin/activate
-Install Dependencies:
+   # On macOS/Linux:
+   source env/bin/activate
+   ```
 
-Bash
-pip install -r requirements.txt
-Configure Environment Variables:
-Create a .env file in the root directory:
+3. **Install dependencies:**
+   ```bash
+   pip install -r requirements.txt
+   ```
 
-Code snippet
-SECRET_KEY=your_django_secret_key
-DEBUG=True
-GEMINI_API_KEY=your_google_gemini_api_key
-Run Database Migrations:
+4. **Configure environment variables:**
+   Create a `.env` file in the root directory:
+   ```env
+   SECRET_KEY=your_django_secret_key
+   DEBUG=True
+   GEMINI_API_KEY=your_google_gemini_api_key
+   ```
 
-Bash
-python manage.py migrate
-Create an Admin Superuser:
+5. **Run database migrations:**
+   ```bash
+   python manage.py migrate
+   ```
 
-Bash
-python manage.py createsuperuser
-Launch Development Server:
+6. **Create an admin superuser:**
+   ```bash
+   python manage.py createsuperuser
+   ```
 
-Bash
-python manage.py runserver
-Navigate to http://127.0.0.1:8000/ in your browser.
+7. **Launch the development server:**
+   ```bash
+   python manage.py runserver
+   ```
+
+Navigate to `http://127.0.0.1:8000/` in your browser.
