@@ -244,5 +244,12 @@
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') { closeDeptDrawer(); closeDeptDeleteModal(); }
   });
+  {% if messages %}
+    {% for message in messages %}
+      {% if 'error' in message.tags %}
+        window.addEventListener('load', openDeptDrawer);
+      {% endif %}
+    {% endfor %}
+  {% endif %}
 </script>
 {% endblock %}

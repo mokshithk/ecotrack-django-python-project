@@ -297,6 +297,11 @@
                   </td>
                 </tr>
               {% endfor %}
+              <tr id="deptNoMatchRow" style="display:none;">
+                <td colspan="5" style="text-align:center;color:var(--ink-3);padding:1.75rem 1rem;">
+                  No divisions match your filter.
+                </td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -456,12 +461,24 @@
     }
 
     var searchEl = document.getElementById('quickDeptSearch');
+    var noMatchRow = document.getElementById('deptNoMatchRow');
     if (searchEl) {
-      searchEl.addEventListener('input', function () {
+      function applyQuickFilter() {
         var q = searchEl.value.trim().toLowerCase();
+        var visibleCount = 0;
         document.querySelectorAll('[data-dept-row]').forEach(function (row) {
-          row.style.display = !q || row.getAttribute('data-dept-row').indexOf(q) > -1 ? '' : 'none';
+          var hit = !q || row.getAttribute('data-dept-row').indexOf(q) > -1;
+          row.style.display = hit ? '' : 'none';
+          if (hit) visibleCount++;
         });
+        if (noMatchRow) noMatchRow.style.display = visibleCount === 0 ? '' : 'none';
+      }
+      searchEl.addEventListener('input', applyQuickFilter);
+      searchEl.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && searchEl.value) {
+          searchEl.value = '';
+          applyQuickFilter();
+        }
       });
     }
 
