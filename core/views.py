@@ -7,7 +7,8 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.db import transaction
 from django.db.models import Q, Sum
-from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
+from django.contrib.auth.forms import PasswordChangeForm
 from django.contrib.auth.models import User
 from django.contrib.auth.decorators import login_required
 from django.utils import timezone
@@ -1837,4 +1838,58 @@ def activity_logs(request):
         'query': query,
         'has_filters': bool(filter_params),
         'filter_qs': urlencode(filter_params),
+    })
+
+
+# ─────────────────────────────────────────────────────────────────
+# 17. Account Settings & Password Change (Admin & Manager)
+# ─────────────────────────────────────────────────────────────────
+@login_required
+def account_settings(request):
+    dept_as_manager = Department.objects.select_related('organization').filter(
+        managed_by=request.user
+    ).first()
+    admin_profile = getattr(request.user, 'userprofile', None)
+    is_admin = request.user.is_superuser or bool(admin_profile and admin_profile.role == 'ADMIN')
+
+    if dept_as_manager and not is_admin:
+        role = 'manager'
+        role_label = 'Department Manager'
+        base_template = 'manager/base_manager.html'
+        dept = dept_as_manager
+        org_name = dept.organization.name
+    elif is_admin and admin_profile:
+        role = 'admin'
+        role_label = 'Organization Admin'
+        base_template = 'admin/base_admin.html'
+        dept = None
+        org_name = admin_profile.organization.name
+    elif request.user.is_superuser:
+        role = 'admin'
+        role_label = 'Platform Superuser'
+        base_template = 'admin/base_admin.html'
+        dept = None
+        org_name = 'EcoTrack'
+    else:
+        messages.error(request, "No workspace linked to your account.")
+        return redirect('dashboard')
+
+    if request.method == 'POST':
+        form = PasswordChangeForm(request.user, request.POST)
+        if form.is_valid():
+            user = form.save()
+            update_session_auth_hash(request, user)
+            messages.success(request, "Password updated successfully.")
+            return redirect('account_settings')
+        messages.error(request, "Please correct the errors below.")
+    else:
+        form = PasswordChangeForm(request.user)
+
+    return render(request, 'core/account.html', {
+        'role': role,
+        'role_label': role_label,
+        'base_template': base_template,
+        'org_name': org_name,
+        'dept': dept,
+        'form': form,
     })
