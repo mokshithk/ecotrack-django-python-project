@@ -1033,37 +1033,75 @@ def export_csv(request):
         'Travel':      'km',
     }
 
-    # ── 1. Resolve organisation ──────────────────────────────────
-    # Managers have no UserProfile — resolve org through their dept.
-    # Admins have a UserProfile — resolve org directly.
+    # ── 1. Resolve organisation & access scope ───────────────────
+    # Managers are strictly scoped to their own department.
+    # Admins can export across their organisation and narrow by dept_id.
     org      = None
     org_name = 'Unknown'
 
     dept_as_manager = Department.objects.select_related('organization').filter(
         managed_by=request.user
     ).first()
+    admin_profile = getattr(request.user, 'userprofile', None)
+    is_admin = request.user.is_superuser or bool(admin_profile and admin_profile.role == 'ADMIN')
 
-    if dept_as_manager:
-        # Caller is a department manager
+    if dept_as_manager and not is_admin:
+        # Caller is a department manager — strictly isolate to their branch
         org      = dept_as_manager.organization
         org_name = org.name
-    elif hasattr(request.user, 'userprofile'):
+        logs     = ActivityLog.objects.filter(department=dept_as_manager)
+    elif is_admin and admin_profile:
         # Caller is an org admin
-        org      = request.user.userprofile.organization
+        org      = admin_profile.organization
         org_name = org.name
+        logs     = ActivityLog.objects.filter(department__organization=org)
+    elif request.user.is_superuser:
+        org      = None
+        org_name = 'EcoTrack'
+        logs     = ActivityLog.objects.all()
     else:
         messages.error(request, "Your account is not linked to any organisation.")
         return redirect('dashboard')
 
-    # ── 2. Fetch all logs for every department in this org ───────
-    # Using department__organization scopes the query to the org
-    # without a separate Department lookup.
+    # ── 2. Apply optional query filters matching activity_logs ───
     logs = (
-        ActivityLog.objects
-        .filter(department__organization=org)
+        logs
         .select_related('department', 'logged_by')
         .order_by('-activity_date', '-date_recorded')
     )
+
+    selected_dept     = request.GET.get('dept_id', '').strip()
+    selected_category = request.GET.get('category', '').strip()
+    start_date        = request.GET.get('start_date', '').strip()
+    end_date          = request.GET.get('end_date', '').strip()
+    query             = request.GET.get('q', '').strip()
+
+    if is_admin and selected_dept.isdigit():
+        logs = logs.filter(department_id=int(selected_dept))
+
+    if selected_category in UNITS:
+        logs = logs.filter(category=selected_category)
+
+    if start_date:
+        try:
+            date.fromisoformat(start_date)
+            logs = logs.filter(activity_date__gte=start_date)
+        except ValueError:
+            start_date = ''
+
+    if end_date:
+        try:
+            date.fromisoformat(end_date)
+            logs = logs.filter(activity_date__lte=end_date)
+        except ValueError:
+            end_date = ''
+
+    if query:
+        logs = logs.filter(
+            Q(department__name__icontains=query) |
+            Q(category__icontains=query) |
+            Q(logged_by__username__icontains=query)
+        )
 
     # ── 3. Pre-compute total for the footer row ──────────────────
     total_emissions = round(
