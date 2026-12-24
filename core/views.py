@@ -1681,3 +1681,122 @@ def goal_tracking(request):
         'failed_goals':  failed_goals,
         'today':         today,
     })
+
+
+# ─────────────────────────────────────────────────────────────────
+# 16. Full Activity Ledger (Admin org-wide & Manager branch-scoped)
+# ─────────────────────────────────────────────────────────────────
+from django.core.paginator import Paginator
+from urllib.parse import urlencode
+
+@login_required
+def activity_logs(request):
+    CATEGORIES = ['Electricity', 'Water', 'Petrol', 'Diesel', 'Travel']
+    dept_as_manager = Department.objects.select_related('organization').filter(
+        managed_by=request.user
+    ).first()
+    admin_profile = getattr(request.user, 'userprofile', None)
+    is_admin = request.user.is_superuser or bool(admin_profile and admin_profile.role == 'ADMIN')
+
+    if dept_as_manager and not is_admin:
+        role = 'manager'
+        base_template = 'manager/base_manager.html'
+        dept = dept_as_manager
+        org = dept.organization
+        org_name = org.name
+        logs_qs = ActivityLog.objects.filter(department=dept)
+        departments = []
+    elif is_admin and admin_profile:
+        role = 'admin'
+        base_template = 'admin/base_admin.html'
+        dept = None
+        org = admin_profile.organization
+        org_name = org.name
+        logs_qs = ActivityLog.objects.filter(department__organization=org)
+        departments = Department.objects.filter(organization=org).order_by('name')
+    elif request.user.is_superuser:
+        role = 'admin'
+        base_template = 'admin/base_admin.html'
+        dept = None
+        org = None
+        org_name = 'EcoTrack'
+        logs_qs = ActivityLog.objects.all()
+        departments = Department.objects.all().order_by('name')
+    else:
+        messages.error(request, "No workspace linked to your account.")
+        return redirect('dashboard')
+
+    logs_qs = logs_qs.select_related('department', 'logged_by').order_by('-activity_date', '-date_recorded')
+
+    selected_dept = request.GET.get('dept_id', '').strip()
+    selected_category = request.GET.get('category', '').strip()
+    start_date = request.GET.get('start_date', '').strip()
+    end_date = request.GET.get('end_date', '').strip()
+    query = request.GET.get('q', '').strip()
+
+    if role == 'admin' and selected_dept.isdigit():
+        logs_qs = logs_qs.filter(department_id=int(selected_dept))
+
+    if selected_category in CATEGORIES:
+        logs_qs = logs_qs.filter(category=selected_category)
+
+    if start_date:
+        try:
+            date.fromisoformat(start_date)
+            logs_qs = logs_qs.filter(activity_date__gte=start_date)
+        except ValueError:
+            start_date = ''
+
+    if end_date:
+        try:
+            date.fromisoformat(end_date)
+            logs_qs = logs_qs.filter(activity_date__lte=end_date)
+        except ValueError:
+            end_date = ''
+
+    if query:
+        logs_qs = logs_qs.filter(
+            Q(department__name__icontains=query) |
+            Q(category__icontains=query) |
+            Q(logged_by__username__icontains=query)
+        )
+
+    filtered_count = logs_qs.count()
+    filtered_total_kg = round(logs_qs.aggregate(t=Sum('emissions_amount'))['t'] or 0.0, 2)
+    avg_per_log = round(filtered_total_kg / filtered_count, 2) if filtered_count else 0.0
+
+    paginator = Paginator(logs_qs, 15)
+    page_obj = paginator.get_page(request.GET.get('page'))
+
+    filter_params = {}
+    if role == 'admin' and selected_dept:
+        filter_params['dept_id'] = selected_dept
+    if selected_category in CATEGORIES:
+        filter_params['category'] = selected_category
+    if start_date:
+        filter_params['start_date'] = start_date
+    if end_date:
+        filter_params['end_date'] = end_date
+    if query:
+        filter_params['q'] = query
+
+    return render(request, 'core/activity_logs.html', {
+        'role': role,
+        'base_template': base_template,
+        'org_name': org_name,
+        'dept': dept,
+        'departments': departments,
+        'categories': CATEGORIES,
+        'page_obj': page_obj,
+        'logs': page_obj.object_list,
+        'filtered_count': filtered_count,
+        'filtered_total_kg': filtered_total_kg,
+        'avg_per_log': avg_per_log,
+        'selected_dept': selected_dept,
+        'selected_category': selected_category,
+        'start_date': start_date,
+        'end_date': end_date,
+        'query': query,
+        'has_filters': bool(filter_params),
+        'filter_qs': urlencode(filter_params),
+    })

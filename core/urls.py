@@ -37,4 +37,6 @@ urlpatterns = [
     path('manager/export/',    views.export_csv,  name='export_csv'),
     path('manager/insights/',  views.eco_insights, name='eco_insights'),
     path('dashboard/departments/<int:dept_id>/insights/', views.department_detail, name='department_detail'),
+    path('dashboard/logs/', views.activity_logs, name='admin_activity_logs'),
+    path('manager/logs/', views.activity_logs, name='manager_activity_logs'),
 ]
