@@ -1,0 +1,311 @@
+{% extends base_template %}
+
+{% block page_title %}Activity Ledger{% endblock %}
+{% block nav_logs %}active{% endblock %}
+
+{% block extra_head %}
+<style>
+  .logs-filter-grid {
+    padding: 1.1rem 1.35rem;
+    display: grid;
+    grid-template-columns: {% if role == 'admin' %}1.2fr 1fr 0.9fr 0.9fr 0.9fr auto{% else %}1.3fr 1fr 1fr 1fr auto{% endif %};
+    gap: 0.7rem;
+    align-items: end;
+    margin-bottom: 1.25rem;
+  }
+
+  .pager-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.95rem 1.35rem;
+    border-top: 1px solid var(--line);
+    background: var(--bg-tint);
+    flex-wrap: wrap;
+    font-size: 0.82rem;
+    color: var(--ink-2);
+  }
+
+  .del-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem 1rem;
+    padding: 1rem;
+    border-radius: var(--r-md);
+    background: var(--bg-tint);
+    border: 1px solid var(--line);
+  }
+
+  @media (max-width: 1024px) {
+    .logs-filter-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 600px) {
+    .logs-filter-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+  <div class="studio-head">
+    <div>
+      <div class="studio-kicker">
+        {% if role == 'admin' %}{{ org_name }} · Audit Ledger{% else %}{{ dept.name }} · Branch Ledger{% endif %}
+      </div>
+      <h1 class="studio-title">Activity Logs</h1>
+      <p class="studio-subtitle">Search, filter by date or source, and export audited consumption records.</p>
+    </div>
+
+    <div class="studio-actions">
+      <a href="{% url 'export_csv' %}{% if filter_qs %}?{{ filter_qs }}{% endif %}" class="btn-studio btn-paper btn-sm">
+        Export{% if has_filters %} Filtered{% endif %} CSV
+      </a>
+      {% if role == 'manager' %}
+        <a href="{% url 'add_activity' %}" class="btn-studio btn-pine btn-sm">+ Log Activity</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Filtered Summary Strip -->
+  <section class="metric-strip">
+    <div class="metric-cell">
+      <div class="metric-label">Matching Entries</div>
+      <div class="metric-val">{{ filtered_count }}</div>
+      <div class="metric-note">{% if has_filters %}Filtered results{% else %}Total recorded logs{% endif %}</div>
+    </div>
+
+    <div class="metric-cell">
+      <div class="metric-label">Filtered Emissions</div>
+      <div class="metric-val">{{ filtered_total_kg }}<span class="metric-unit">kg CO₂</span></div>
+      <div class="metric-note">Sum across matched entries</div>
+    </div>
+
+    <div class="metric-cell">
+      <div class="metric-label">Average Per Entry</div>
+      <div class="metric-val">{{ avg_per_log }}<span class="metric-unit">kg CO₂</span></div>
+      <div class="metric-note">Mean output per log</div>
+    </div>
+  </section>
+
+  <!-- Filter Toolbar -->
+  <form class="sheet logs-filter-grid" method="GET" action="">
+    <div class="field-group">
+      <label class="field-label" for="log-q">Search</label>
+      <input class="field-control" type="search" id="log-q" name="q" placeholder="Division, category, user" value="{{ query }}" />
+    </div>
+
+    {% if role == 'admin' %}
+      <div class="field-group">
+        <label class="field-label" for="log-dept">Department</label>
+        <select class="field-control" id="log-dept" name="dept_id">
+          <option value="">All divisions</option>
+          {% for d in departments %}
+            <option value="{{ d.id }}" {% if selected_dept == d.id|stringformat:'s' %}selected{% endif %}>{{ d.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    {% endif %}
+
+    <div class="field-group">
+      <label class="field-label" for="log-cat">Category</label>
+      <select class="field-control" id="log-cat" name="category">
+        <option value="">All sources</option>
+        {% for cat in categories %}
+          <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="field-group">
+      <label class="field-label" for="log-start">From</label>
+      <input class="field-control" type="date" id="log-start" name="start_date" value="{{ start_date }}" />
+    </div>
+
+    <div class="field-group">
+      <label class="field-label" for="log-end">To</label>
+      <input class="field-control" type="date" id="log-end" name="end_date" value="{{ end_date }}" />
+    </div>
+
+    <div style="display:flex;gap:0.45rem;">
+      <button type="submit" class="btn-studio btn-dark">Filter</button>
+      {% if has_filters %}
+        <a href="{% if role == 'admin' %}{% url 'admin_activity_logs' %}{% else %}{% url 'manager_activity_logs' %}{% endif %}" class="btn-studio btn-paper">Clear</a>
+      {% endif %}
+    </div>
+  </form>
+
+  <!-- Full Paginated Ledger Table -->
+  <section class="sheet">
+    <div class="sheet-head">
+      <div>
+        <div class="sheet-title">Consumption Records</div>
+        <div class="sheet-sub">
+          Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages|default:1 }} · {{ filtered_count }} total match{{ filtered_count|pluralize:"es" }}
+        </div>
+      </div>
+    </div>
+
+    {% if logs %}
+      <div class="ledger-scroll">
+        <table class="ledger-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              {% if role == 'admin' %}<th>Department</th>{% endif %}
+              <th>Category</th>
+              <th>Quantity</th>
+              <th>Logged By</th>
+              <th class="col-right">CO₂ (kg)</th>
+              {% if role == 'manager' %}<th class="col-right">Actions</th>{% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for log in logs %}
+              <tr>
+                <td class="mono" style="font-size:0.8rem;">{{ log.activity_date|date:"d M Y" }}</td>
+                {% if role == 'admin' %}
+                  <td>
+                    <a href="{% url 'department_detail' log.department.id %}" style="color:var(--ink-1);font-weight:600;text-decoration:none;">
+                      {{ log.department.name }}
+                    </a>
+                  </td>
+                {% endif %}
+                <td>
+                  <span class="pill {% if log.category == 'Electricity' %}ok{% elif log.category == 'Water' %}info{% elif log.category == 'Petrol' %}warn{% elif log.category == 'Diesel' %}danger{% endif %}">
+                    {{ log.category }}
+                  </span>
+                </td>
+                <td class="mono" style="color:var(--ink-2);">
+                  {{ log.quantity }}
+                  <span style="color:var(--ink-3);font-size:0.74rem;">
+                    {% if log.category == 'Electricity' %}kWh{% elif log.category == 'Travel' %}km{% else %}L{% endif %}
+                  </span>
+                </td>
+                <td style="color:var(--ink-2);">{{ log.logged_by.username|default:"—" }}</td>
+                <td class="col-right mono" style="color:var(--pine);font-weight:600;">{{ log.emissions_amount }}</td>
+                {% if role == 'manager' %}
+                  <td class="col-right" style="white-space:nowrap;">
+                    <div style="display:inline-flex;gap:0.4rem;">
+                      <a href="{% url 'edit_activity' log.id %}" class="icon-btn" title="Edit log">
+                        <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+                          <path d="M11.5 2.5a1.8 1.8 0 012.5 2.5L5.5 13.5 2 14.5l1-3.5 8.5-8.5z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
+                        </svg>
+                      </a>
+                      <button type="button" class="icon-btn danger" title="Delete log" onclick="openDeleteModal({{ log.id }}, '{% url 'delete_activity' log.id %}')">
+                        <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+                          <path d="M2.5 4.5h11M6 4.5V3a1 1 0 011-1h2a1 1 0 011 1v1.5M4 4.5l.7 8.5a1 1 0 001 .9h4.6a1 1 0 001-.9l.7-8.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                      </button>
+                    </div>
+                  </td>
+                {% endif %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      {% if page_obj.paginator.num_pages > 1 %}
+        <div class="pager-bar">
+          <span>Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ filtered_count }} entries</span>
+          <div style="display:flex;gap:0.45rem;">
+            {% if page_obj.has_previous %}
+              <a class="btn-studio btn-paper btn-sm" href="?page={{ page_obj.previous_page_number }}{% if filter_qs %}&{{ filter_qs }}{% endif %}">&larr; Previous</a>
+            {% endif %}
+            {% if page_obj.has_next %}
+              <a class="btn-studio btn-paper btn-sm" href="?page={{ page_obj.next_page_number }}{% if filter_qs %}&{{ filter_qs }}{% endif %}">Next &rarr;</a>
+            {% endif %}
+          </div>
+        </div>
+      {% endif %}
+    {% else %}
+      <div class="studio-empty">
+        <div class="studio-empty-title">No matching records</div>
+        <p class="studio-empty-desc">
+          {% if has_filters %}
+            Adjust your category, date window, or search term to view activity entries.
+          {% else %}
+            No operational consumption has been logged yet.
+          {% endif %}
+        </p>
+        {% if has_filters %}
+          <a href="{% if role == 'admin' %}{% url 'admin_activity_logs' %}{% else %}{% url 'manager_activity_logs' %}{% endif %}" class="btn-studio btn-paper btn-sm">Clear filters</a>
+        {% elif role == 'manager' %}
+          <a href="{% url 'add_activity' %}" class="btn-studio btn-pine btn-sm">+ Log First Activity</a>
+        {% endif %}
+      </div>
+    {% endif %}
+  </section>
+
+  {% if role == 'manager' %}
+    <div class="modal-backdrop" id="deleteModal">
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <span style="font-family:var(--font-display);font-weight:700;">Delete Activity Entry</span>
+          <button type="button" class="icon-btn" onclick="closeDeleteModal()" aria-label="Close">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+              <path d="M2 2l8 8M10 2L2 10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+            </svg>
+          </button>
+        </div>
+        <div class="modal-body">
+          <p style="margin:0 0 1rem;font-size:0.88rem;color:var(--ink-2);">This permanently deletes the entry from your branch ledger.</p>
+          <div class="del-grid">
+            <div><div style="font-size:0.72rem;color:var(--ink-3);">Category</div><div id="modal-category" class="mono" style="font-weight:600;margin-top:0.15rem;">—</div></div>
+            <div><div style="font-size:0.72rem;color:var(--ink-3);">Date</div><div id="modal-date" class="mono" style="font-weight:600;margin-top:0.15rem;">—</div></div>
+            <div><div style="font-size:0.72rem;color:var(--ink-3);">Quantity</div><div id="modal-quantity" class="mono" style="font-weight:600;margin-top:0.15rem;">—</div></div>
+            <div><div style="font-size:0.72rem;color:var(--ink-3);">CO₂ Output</div><div id="modal-emissions" class="mono" style="font-weight:600;color:var(--danger);margin-top:0.15rem;">—</div></div>
+          </div>
+        </div>
+        <form id="deleteForm" method="POST">
+          {% csrf_token %}
+          <div class="modal-foot">
+            <button type="button" class="btn-studio btn-paper btn-sm" onclick="closeDeleteModal()">Cancel</button>
+            <button type="submit" class="btn-studio btn-danger-solid btn-sm">Delete Entry</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  {% endif %}
+
+{% endblock %}
+
+{% block extra_scripts %}
+{% if role == 'manager' %}
+<script>
+  function openDeleteModal(logId, deleteUrl) {
+    var modal = document.getElementById('deleteModal');
+    ['modal-category', 'modal-date', 'modal-quantity', 'modal-emissions'].forEach(function (id) {
+      document.getElementById(id).textContent = '…';
+    });
+    modal.classList.add('open');
+
+    fetch(deleteUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+      .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
+      .then(function (data) {
+        document.getElementById('modal-category').textContent = data.category;
+        document.getElementById('modal-date').textContent = data.activity_date;
+        document.getElementById('modal-quantity').textContent = parseFloat(data.quantity).toFixed(2) + ' units';
+        document.getElementById('modal-emissions').textContent = parseFloat(data.emissions_amount).toFixed(2) + ' kg';
+        document.getElementById('deleteForm').action = deleteUrl;
+      })
+      .catch(function () {
+        document.getElementById('modal-category').textContent = 'Error loading details';
+      });
+  }
+
+  function closeDeleteModal() {
+    document.getElementById('deleteModal').classList.remove('open');
+  }
+
+  document.getElementById('deleteModal').addEventListener('click', function (e) { if (e.target === this) closeDeleteModal(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeDeleteModal(); });
+</script>
+{% endif %}
+{% endblock %}
