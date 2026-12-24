@@ -61,6 +61,13 @@
           </a>
         {% endif %}
 
+        <a href="{% if user.is_superuser or viewed_by_admin %}{% url 'admin_activity_logs' %}{% if viewed_by_admin and dept %}?dept_id={{ dept.id }}{% endif %}{% else %}{% url 'manager_activity_logs' %}{% endif %}" class="studio-nav-link {% block nav_logs %}{% endblock %}">
+          <svg viewBox="0 0 16 16" fill="none">
+            <path d="M3 4h10M3 8h10M3 12h6.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+          </svg>
+          Logs
+        </a>
+
         <a href="{% if viewed_by_admin %}{% url 'manager_analytics' %}?dept_id={{ dept.id }}{% else %}{% url 'manager_analytics' %}{% endif %}" class="studio-nav-link {% block nav_analytics %}{% endblock %}">
           <svg viewBox="0 0 16 16" fill="none">
             <path d="M2 12.5l3.5-4 3 2.5L13.5 4.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />

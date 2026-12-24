@@ -201,7 +201,10 @@
         <div class="sheet-title">Recent Activity Ledger</div>
         <div class="sheet-sub">Last 10 records submitted for {{ dept.name }}</div>
       </div>
-      <a href="{% url 'add_activity' %}" class="btn-studio btn-paper btn-sm">+ Add Entry</a>
+      <div style="display:flex;gap:0.45rem;align-items:center;">
+        <a href="{% url 'manager_activity_logs' %}" class="btn-studio btn-paper btn-sm">View all</a>
+        <a href="{% url 'add_activity' %}" class="btn-studio btn-paper btn-sm">+ Add Entry</a>
+      </div>
     </div>
 
     {% if recent_logs %}
