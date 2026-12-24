@@ -86,10 +86,10 @@
       </nav>
 
       <div class="studio-header-right">
-        <div class="studio-workspace-pill" title="{{ org_name|default:'EcoTrack' }}">
+        <a href="{% url 'account_settings' %}" class="studio-workspace-pill {% block nav_account %}{% endblock %}" style="text-decoration:none;" title="Account settings">
           <span class="studio-avatar">{{ org_name|default:"E"|slice:":1"|upper }}</span>
           <span>{{ dept.name|default:org_name }}</span>
-        </div>
+        </a>
 
         <a href="{% url 'logout' %}" class="btn-studio btn-paper btn-sm">Sign out</a>
 
