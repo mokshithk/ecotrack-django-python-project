@@ -1,5 +1,6 @@
 ﻿# At the top of views.py, add to the existing import block:
 import json
+import math
 from datetime import date
 from dateutil.relativedelta import relativedelta
 from django.db.models.functions import TruncMonth
@@ -566,8 +567,14 @@ def add_activity(request):
         if not category or category not in valid_categories:
             errors.append("Please select a valid category.")
 
+        parsed_date = None
         if not activity_date:
             errors.append("Activity date is required.")
+        else:
+            try:
+                parsed_date = date.fromisoformat(activity_date)
+            except ValueError:
+                errors.append("Activity date must be a valid YYYY-MM-DD date.")
 
         quantity = None
         if not quantity_raw:
@@ -575,8 +582,8 @@ def add_activity(request):
         else:
             try:
                 quantity = float(quantity_raw)
-                if quantity <= 0:
-                    errors.append("Quantity must be a positive number greater than zero.")
+                if not math.isfinite(quantity) or quantity <= 0:
+                    errors.append("Quantity must be a positive finite number.")
             except ValueError:
                 errors.append("Quantity must be a valid number.")
 
@@ -590,7 +597,7 @@ def add_activity(request):
                 logged_by     = request.user,
                 category      = category,
                 quantity      = quantity,
-                activity_date = activity_date,
+                activity_date = parsed_date,
             )
             messages.success(
                 request,
@@ -828,6 +835,7 @@ def edit_organization(request):
 #     resolved through the Department → Organization FK instead.
 # ─────────────────────────────────────────────────────────────────
 import json
+import math
 from datetime import date
 from dateutil.relativedelta import relativedelta   # pip install python-dateutil
 
@@ -958,8 +966,14 @@ def edit_activity(request, log_id):
         if not category or category not in VALID_CATEGORIES:
             errors.append("Please select a valid category.")
 
+        parsed_date = None
         if not date_raw:
             errors.append("Activity date is required.")
+        else:
+            try:
+                parsed_date = date.fromisoformat(date_raw)
+            except ValueError:
+                errors.append("Activity date must be a valid YYYY-MM-DD date.")
 
         quantity = None
         if not quantity_raw:
@@ -967,8 +981,8 @@ def edit_activity(request, log_id):
         else:
             try:
                 quantity = float(quantity_raw)
-                if quantity <= 0:
-                    errors.append("Quantity must be greater than zero.")
+                if not math.isfinite(quantity) or quantity <= 0:
+                    errors.append("Quantity must be a positive finite number.")
             except ValueError:
                 errors.append("Quantity must be a valid number.")
 
@@ -979,7 +993,7 @@ def edit_activity(request, log_id):
             # Update fields — save() auto-recalculates emissions_amount
             log.category      = category
             log.quantity      = quantity
-            log.activity_date = date_raw
+            log.activity_date = parsed_date
             log.save()
             messages.success(
                 request,
@@ -1619,15 +1633,27 @@ def goal_tracking(request):
             else:
                 try:
                     target_kg = float(target_kg)
-                    if target_kg <= 0:
-                        errors.append("Target must be greater than zero.")
+                    if not math.isfinite(target_kg) or target_kg <= 0:
+                        errors.append("Target must be a positive finite number.")
                 except ValueError:
                     errors.append("Target must be a number.")
+            start_dt = None
+            end_dt = None
             if not start_date:
                 errors.append("Start date is required.")
+            else:
+                try:
+                    start_dt = date.fromisoformat(start_date)
+                except ValueError:
+                    errors.append("Start date must be a valid YYYY-MM-DD date.")
             if not end_date:
                 errors.append("End date is required.")
-            if start_date and end_date and start_date >= end_date:
+            else:
+                try:
+                    end_dt = date.fromisoformat(end_date)
+                except ValueError:
+                    errors.append("End date must be a valid YYYY-MM-DD date.")
+            if start_dt and end_dt and start_dt >= end_dt:
                 errors.append("End date must be after start date.")
 
             if errors:
@@ -1639,8 +1665,8 @@ def goal_tracking(request):
                     title=title,
                     description=description,
                     target_kg=target_kg,
-                    start_date=start_date,
-                    end_date=end_date,
+                    start_date=start_dt,
+                    end_date=end_dt,
                     status='ACTIVE',
                 )
                 # Log it
@@ -1649,19 +1675,24 @@ def goal_tracking(request):
                 messages.success(request, f"Goal '{title}' created successfully.")
 
         elif action == 'delete':
-            goal_id = request.POST.get('goal_id')
-            goal    = get_object_or_404(CarbonGoal, id=goal_id, organization=org)
-            title   = goal.title
-            goal.delete()
-            from .models import log_dashboard_event
-            log_dashboard_event(org, f"Carbon goal deleted: '{title}'")
-            messages.success(request, f"Goal '{title}' deleted.")
+            goal_id = request.POST.get('goal_id', '').strip()
+            if not goal_id.isdigit():
+                messages.error(request, "Invalid goal ID.")
+            else:
+                goal    = get_object_or_404(CarbonGoal, id=int(goal_id), organization=org)
+                title   = goal.title
+                goal.delete()
+                from .models import log_dashboard_event
+                log_dashboard_event(org, f"Carbon goal deleted: '{title}'")
+                messages.success(request, f"Goal '{title}' deleted.")
 
         elif action == 'update_status':
-            goal_id    = request.POST.get('goal_id')
+            goal_id    = request.POST.get('goal_id', '').strip()
             new_status = request.POST.get('status')
-            if new_status in ('ACTIVE', 'ACHIEVED', 'FAILED', 'UPCOMING'):
-                goal = get_object_or_404(CarbonGoal, id=goal_id, organization=org)
+            if not goal_id.isdigit():
+                messages.error(request, "Invalid goal ID.")
+            elif new_status in ('ACTIVE', 'ACHIEVED', 'FAILED', 'UPCOMING'):
+                goal = get_object_or_404(CarbonGoal, id=int(goal_id), organization=org)
                 goal.status = new_status
                 goal.save()
                 messages.success(request, f"Goal status updated to {new_status}.")
@@ -1704,8 +1735,8 @@ def goal_tracking(request):
             bar_color   = 'var(--danger)'
             status_color = 'var(--danger)'
         elif progress_pct >= 80:
-            bar_color   = 'var(--warning)'
-            status_color = 'var(--warning)'
+            bar_color   = 'var(--warn)'
+            status_color = 'var(--warn)'
         else:
             bar_color   = 'var(--accent)'
             status_color = 'var(--accent)'

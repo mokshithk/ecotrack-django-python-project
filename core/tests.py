@@ -6,7 +6,8 @@ from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
 
-from .models import ActivityLog, Department, Organization, UserProfile
+from .forms import UserRegistrationForm
+from .models import ActivityLog, CarbonGoal, Department, Organization, UserProfile
 
 
 class ActivityLogModelTests(TestCase):
@@ -121,8 +122,8 @@ class EcoTrackWorkspaceTestsMixin:
 class ActivityLogsViewTests(EcoTrackWorkspaceTestsMixin, TestCase):
     def test_requires_login(self):
         response = self.client.get(reverse("admin_activity_logs"))
-        self.assertEqual(response.status_code, 302)
-        self.assertIn(reverse("login"), response.url)
+        expected = f"{reverse('login')}?next={reverse('admin_activity_logs')}"
+        self.assertRedirects(response, expected, fetch_redirect_response=False)
 
     def test_admin_pagination_and_org_isolation(self):
         self.client.force_login(self.admin_user)
@@ -275,3 +276,115 @@ class AccountSettingsTests(EcoTrackWorkspaceTestsMixin, TestCase):
         self.assertTrue(resp.context["form"].errors)
         self.admin_user.refresh_from_db()
         self.assertTrue(self.admin_user.check_password("OldPassword!99"))
+
+
+class SecurityAndValidationTests(EcoTrackWorkspaceTestsMixin, TestCase):
+    def test_login_respects_safe_next_and_blocks_external_host(self):
+        target = reverse("admin_activity_logs")
+        resp = self.client.post(
+            reverse("login"),
+            {
+                "username": "admin_a",
+                "password": "OldPassword!99",
+                "next": target,
+            },
+        )
+        self.assertRedirects(resp, target)
+
+        self.client.logout()
+        evil = self.client.post(
+            reverse("login"),
+            {
+                "username": "admin_a",
+                "password": "OldPassword!99",
+                "next": "https://evil.example/phish",
+            },
+        )
+        self.assertRedirects(evil, reverse("dashboard"))
+
+    def test_manager_blocked_from_department_admin_views(self):
+        self.client.force_login(self.ops_manager)
+        edit_resp = self.client.get(reverse("edit_department", args=[self.dept_ops.id]))
+        del_resp = self.client.get(reverse("delete_department", args=[self.dept_ops.id]))
+        self.assertEqual(edit_resp.status_code, 302)
+        self.assertEqual(del_resp.status_code, 302)
+
+    def test_edit_and_delete_department_guards(self):
+        self.client.force_login(self.admin_user)
+        blank_resp = self.client.post(
+            reverse("edit_department", args=[self.dept_ops.id]),
+            {"name": "   ", "location": "HQ"},
+        )
+        self.assertEqual(blank_resp.status_code, 200)
+        self.dept_ops.refresh_from_db()
+        self.assertEqual(self.dept_ops.name, "Operations")
+
+        del_resp = self.client.post(reverse("delete_department", args=[self.dept_fleet.id]))
+        self.assertRedirects(del_resp, reverse("department_list"))
+        self.assertFalse(Department.objects.filter(id=self.dept_fleet.id).exists())
+        self.assertFalse(User.objects.filter(id=self.fleet_manager.id).exists())
+
+    def test_non_numeric_dept_id_does_not_500(self):
+        self.client.force_login(self.admin_user)
+        an_resp = self.client.get(reverse("manager_analytics"), {"dept_id": "abc"})
+        in_resp = self.client.get(reverse("eco_insights"), {"dept_id": "abc"})
+        self.assertRedirects(an_resp, reverse("dashboard"))
+        self.assertRedirects(in_resp, reverse("dashboard"))
+
+    def test_activity_rejects_non_finite_and_invalid_dates(self):
+        self.client.force_login(self.ops_manager)
+        for bad_qty in ("nan", "inf", "-5"):
+            resp = self.client.post(
+                reverse("add_activity"),
+                {"category": "Electricity", "quantity": bad_qty, "activity_date": "2026-06-15"},
+            )
+            self.assertEqual(resp.status_code, 200)
+
+        bad_date = self.client.post(
+            reverse("add_activity"),
+            {"category": "Electricity", "quantity": "10", "activity_date": "2026-99-99"},
+        )
+        self.assertEqual(bad_date.status_code, 200)
+
+        log = ActivityLog.objects.filter(department=self.dept_ops).first()
+        bad_edit = self.client.post(
+            reverse("edit_activity", args=[log.id]),
+            {"category": "Electricity", "quantity": "nan", "activity_date": "bad-date"},
+        )
+        self.assertEqual(bad_edit.status_code, 200)
+
+    def test_goal_tracking_rejects_bad_values_and_ids(self):
+        self.client.force_login(self.admin_user)
+        resp = self.client.post(
+            reverse("goal_tracking"),
+            {
+                "action": "create",
+                "title": "Bad Goal",
+                "target_kg": "inf",
+                "start_date": "bad-start",
+                "end_date": "2026-12-31",
+            },
+        )
+        self.assertRedirects(resp, reverse("goal_tracking"))
+        self.assertFalse(CarbonGoal.objects.filter(title="Bad Goal").exists())
+
+        del_bad = self.client.post(
+            reverse("goal_tracking"),
+            {"action": "delete", "goal_id": "abc"},
+        )
+        self.assertRedirects(del_bad, reverse("goal_tracking"))
+
+    def test_registration_rejects_case_variant_duplicates(self):
+        form = UserRegistrationForm(
+            data={
+                "first_name": "Admin",
+                "last_name": "Two",
+                "email": "ADMIN@SOLARIS.TEST",
+                "username": "ADMIN_A",
+                "password": "ValidPassword!1",
+                "confirm_password": "ValidPassword!1",
+            }
+        )
+        self.assertFalse(form.is_valid())
+        self.assertIn("username", form.errors)
+        self.assertIn("email", form.errors)
