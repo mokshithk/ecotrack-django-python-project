@@ -625,13 +625,19 @@ def add_activity(request):
 #    f) Search/filter GET params are now read AND passed back to the
 #       template so search_query / location_query variables work.
 # ─────────────────────────────────────────────────────────────────
+def _get_admin_profile(user):
+    profile = getattr(user, 'userprofile', None)
+    if profile and profile.role == 'ADMIN':
+        return profile
+    return None
+
+
 @login_required
 def manage_departments(request):
-    # Retrieve admin profile — show a clear error if it's missing
-    try:
-        admin_profile = request.user.userprofile
-    except UserProfile.DoesNotExist:
-        messages.error(request, "Your account has no UserProfile. Please create one in Admin.")
+    # Retrieve admin profile — block managers and non-admin accounts
+    admin_profile = _get_admin_profile(request.user)
+    if not admin_profile:
+        messages.error(request, "Admin access required.")
         return redirect('dashboard')
 
     # ── POST: Create department + manager account ──────────────────
@@ -654,11 +660,11 @@ def manage_departments(request):
 
         if missing:
             messages.error(request, f"Missing required fields: {', '.join(missing)}")
+        elif len(password) < 8:
+            messages.error(request, "Manager password must be at least 8 characters.")
         else:
-            # ── Duplicate-email guard ──────────────────────────────
-            # Prevents "UNIQUE constraint failed" crash when the email
-            # is already used as a Django username by another manager.
-            if User.objects.filter(username=email).exists():
+            # ── Duplicate-email guard (case-insensitive) ──────────
+            if User.objects.filter(Q(username__iexact=email) | Q(email__iexact=email)).exists():
                 messages.error(
                     request,
                     f"This email is already registered. "
@@ -723,20 +729,30 @@ def manage_departments(request):
 # ─────────────────────────────────────────────────────────────────
 @login_required
 def edit_department(request, dept_id):
-    dept = get_object_or_404(
-        Department,
-        id           = dept_id,
-        organization = request.user.userprofile.organization,
-    )
+    admin_profile = _get_admin_profile(request.user)
+    if not admin_profile:
+        messages.error(request, "Admin access required.")
+        return redirect('dashboard')
+
+    org = admin_profile.organization
+    dept = get_object_or_404(Department, id=dept_id, organization=org)
 
     if request.method == 'POST':
-        dept.name     = request.POST.get('name', dept.name).strip()
-        dept.location = request.POST.get('location', dept.location).strip()
-        dept.save()
-        messages.success(request, f"'{dept.name}' updated successfully!")
-        return redirect('department_list')
+        new_name     = request.POST.get('name', '').strip()
+        new_location = request.POST.get('location', '').strip()
+        if not new_name or not new_location:
+            messages.error(request, "Department name and location are required.")
+        else:
+            dept.name     = new_name
+            dept.location = new_location
+            dept.save()
+            messages.success(request, f"'{dept.name}' updated successfully!")
+            return redirect('department_list')
 
-    return render(request, 'admin/edit_department.html', {'dept': dept})
+    return render(request, 'admin/edit_department.html', {
+        'dept':     dept,
+        'org_name': org.name,
+    })
 
 
 # ─────────────────────────────────────────────────────────────────
@@ -744,22 +760,29 @@ def edit_department(request, dept_id):
 # ─────────────────────────────────────────────────────────────────
 @login_required
 def delete_department(request, dept_id):
-    dept = get_object_or_404(
-        Department,
-        id           = dept_id,
-        organization = request.user.userprofile.organization,
-    )
+    admin_profile = _get_admin_profile(request.user)
+    if not admin_profile:
+        messages.error(request, "Admin access required.")
+        return redirect('dashboard')
+
+    org = admin_profile.organization
+    dept = get_object_or_404(Department, id=dept_id, organization=org)
 
     if request.method == 'POST':
         dept_name = dept.name
-        # CASCADE: deleting the linked User also removes their login access
-        if dept.managed_by:
-            dept.managed_by.delete()
-        dept.delete()
+        with transaction.atomic():
+            # Deleting managed_by cascades and removes the department row.
+            if dept.managed_by:
+                dept.managed_by.delete()
+            else:
+                dept.delete()
         messages.success(request, f"Deleted '{dept_name}' and its manager account.")
         return redirect('department_list')
 
-    return render(request, 'admin/delete_confirm.html', {'dept': dept})
+    return render(request, 'admin/delete_confirm.html', {
+        'dept':     dept,
+        'org_name': org.name,
+    })
 
 
 # ─────────────────────────────────────────────────────────────────
@@ -769,10 +792,9 @@ def delete_department(request, dept_id):
 # ─────────────────────────────────────────────────────────────────
 @login_required
 def edit_organization(request):
-    try:
-        admin_profile = request.user.userprofile
-    except UserProfile.DoesNotExist:
-        messages.error(request, "No UserProfile found for your account.")
+    admin_profile = _get_admin_profile(request.user)
+    if not admin_profile:
+        messages.error(request, "Admin access required.")
         return redirect('dashboard')
 
     org = admin_profile.organization   # the Organisation this admin owns
@@ -832,14 +854,14 @@ def manager_analytics(request):
     if viewed_by_admin:
         # Admin must supply ?dept_id=<id> in the URL; if missing, bounce
         # to the admin dashboard with a helpful message.
-        dept_id = request.GET.get('dept_id')
-        if not dept_id:
-            messages.error(request, "No department specified. Click a row in the dashboard.")
+        dept_id = request.GET.get('dept_id', '').strip()
+        if not dept_id or not dept_id.isdigit():
+            messages.error(request, "Invalid or missing department ID.")
             return redirect('dashboard')
  
         # Scope to admin's own organisation (security: no cross-org peek)
         org = admin_profile.organization if admin_profile else None
-        dept = get_object_or_404(Department, id=dept_id, organization=org)
+        dept = get_object_or_404(Department, id=int(dept_id), organization=org)
         org_name = org.name if org else "EcoTrack"
  
     else:
@@ -1197,12 +1219,12 @@ def eco_insights(request):
     viewed_by_admin = request.user.is_superuser or is_org_admin
 
     if viewed_by_admin:
-        dept_id = request.GET.get('dept_id')
-        if not dept_id:
-            messages.error(request, "No department selected. Click a row in the dashboard.")
+        dept_id = request.GET.get('dept_id', '').strip()
+        if not dept_id or not dept_id.isdigit():
+            messages.error(request, "Invalid or missing department ID.")
             return redirect('dashboard')
         org  = admin_profile.organization if admin_profile else None
-        dept = get_object_or_404(Department, id=dept_id, organization=org)
+        dept = get_object_or_404(Department, id=int(dept_id), organization=org)
     else:
         dept = Department.objects.filter(managed_by=request.user).first()
         if not dept:

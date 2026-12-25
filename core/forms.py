@@ -35,14 +35,14 @@ class UserRegistrationForm(forms.Form):
     )
 
     def clean_username(self):
-        username = self.cleaned_data.get("username")
-        if User.objects.filter(username=username).exists():
+        username = self.cleaned_data.get("username", "").strip()
+        if User.objects.filter(username__iexact=username).exists():
             raise ValidationError("A user with this username already exists.")
         return username
 
     def clean_email(self):
-        email = self.cleaned_data.get("email")
-        if User.objects.filter(email=email).exists():
+        email = self.cleaned_data.get("email", "").strip()
+        if User.objects.filter(email__iexact=email).exists():
             raise ValidationError("A user with this email already exists.")
         return email
 
