@@ -12,6 +12,7 @@ from django.contrib.auth.forms import PasswordChangeForm
 from django.contrib.auth.models import User
 from django.contrib.auth.decorators import login_required
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 
 from .models import UserProfile, Organization, Department, ActivityLog, CarbonGoal
 from .forms import UserRegistrationForm, OrganizationForm
@@ -71,13 +72,22 @@ def register_organization(request):
 # 3. Login
 # ─────────────────────────────────────────────────────────────────
 def login_view(request):
+    next_url = (request.POST.get('next') or request.GET.get('next') or '').strip()
+
     if request.method == 'POST':
-        username = request.POST.get('username')
-        password = request.POST.get('password')
+        username = request.POST.get('username', '').strip()
+        password = request.POST.get('password', '')
         user     = authenticate(request, username=username, password=password)
 
         if user is not None:
             login(request, user)
+
+            if next_url and url_has_allowed_host_and_scheme(
+                url=next_url,
+                allowed_hosts={request.get_host()},
+                require_https=request.is_secure(),
+            ):
+                return redirect(next_url)
 
             # Admin / Superuser → full dashboard
             if (hasattr(user, 'userprofile') and user.userprofile.role == 'ADMIN') \
@@ -93,7 +103,7 @@ def login_view(request):
         else:
             messages.error(request, "Invalid username or password.")
 
-    return render(request, 'core/login.html')
+    return render(request, 'core/login.html', {'next': next_url})
 
 
 # ─────────────────────────────────────────────────────────────────

@@ -137,6 +137,7 @@
 
       <form method="POST" style="display:flex;flex-direction:column;gap:1.1rem;" novalidate>
         {% csrf_token %}
+        {% if next %}<input type="hidden" name="next" value="{{ next }}" />{% endif %}
 
         <div class="field-group">
           <label class="field-label" for="id_username">Username or Manager Email <em>*</em></label>

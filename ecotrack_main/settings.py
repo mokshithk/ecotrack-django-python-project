@@ -117,5 +117,7 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 
+LOGIN_URL = 'login'
+
 # Instead of a hardcoded string, it pulls from the .env file
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
