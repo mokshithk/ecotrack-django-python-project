@@ -19,6 +19,18 @@ from .models import UserProfile, Organization, Department, ActivityLog, CarbonGo
 from .forms import UserRegistrationForm, OrganizationForm
 
 
+def _safe_json(value) -> str:
+    """Serialize JSON safely for embedding inside HTML <script> blocks."""
+    return (
+        json.dumps(value)
+        .replace('<', '\\u003c')
+        .replace('>', '\\u003e')
+        .replace('&', '\\u0026')
+        .replace('\u2028', '\\u2028')
+        .replace('\u2029', '\\u2029')
+    )
+
+
 # ─────────────────────────────────────────────────────────────────
 # 1. Landing Page
 # ─────────────────────────────────────────────────────────────────
@@ -302,8 +314,8 @@ def dashboard(request):
         'carbon_limit_label':    carbon_limit_label,
 
         # Chart.js data — use |safe in template
-        'chart_labels':          json.dumps(chart_labels),
-        'chart_co2':             json.dumps(chart_co2),
+        'chart_labels':          _safe_json(chart_labels),
+        'chart_co2':             _safe_json(chart_co2),
 
         # Activity log
         'recent_activities':     recent_activities,
@@ -453,8 +465,8 @@ def department_detail(request, dept_id):
         'dept':             dept,
 
         # Chart
-        'chart_labels':     json.dumps(chart_labels),
-        'chart_co2':        json.dumps(chart_co2),
+        'chart_labels':     _safe_json(chart_labels),
+        'chart_co2':        _safe_json(chart_co2),
 
         # Stat cards
         'all_time_tco2':    all_time_tco2,
@@ -928,10 +940,10 @@ def manager_analytics(request):
         ),
         'category_count':   len(category_labels),
         'entry_count':      qs.count(),
-        'category_labels':  json.dumps(category_labels),
-        'category_data':    json.dumps(category_values),
-        'month_labels':     json.dumps(month_labels),
-        'month_data':       json.dumps(month_values),
+        'category_labels':  _safe_json(category_labels),
+        'category_data':    _safe_json(category_values),
+        'month_labels':     _safe_json(month_labels),
+        'month_data':       _safe_json(month_values),
         # Template guard — hides manager-only nav links when True
         'viewed_by_admin':  viewed_by_admin,
     }
@@ -1354,9 +1366,9 @@ def eco_insights(request):
     return render(request, 'manager/insights.html', {
         'dept':             dept,
         'org_name':         org_name,
-        'monthly_data':     json.dumps(monthly_data),
-        'monthly_labels':   [m['label'] for m in monthly_data],
-        'monthly_totals':   [m['total'] for m in monthly_data],
+        'monthly_data':     _safe_json(monthly_data),
+        'monthly_labels':   _safe_json([m['label'] for m in monthly_data]),
+        'monthly_totals':   _safe_json([m['total'] for m in monthly_data]),
         'top_category':     top_category,
         'top_category_val': top_category_val,
         'category_totals':  category_totals_raw,
@@ -1553,12 +1565,12 @@ def admin_analytics(request):
         'org_name':            org_name,
 
         # Chart data — safe JSON strings
-        'dept_labels':         json.dumps(dept_labels),
-        'dept_data':           json.dumps(dept_data),
-        'cat_labels':          json.dumps(cat_labels),
-        'cat_data':            json.dumps(cat_data),
-        'trend_labels':        json.dumps(trend_labels),
-        'trend_data':          json.dumps(trend_data),
+        'dept_labels':         _safe_json(dept_labels),
+        'dept_data':           _safe_json(dept_data),
+        'cat_labels':          _safe_json(cat_labels),
+        'cat_data':            _safe_json(cat_data),
+        'trend_labels':        _safe_json(trend_labels),
+        'trend_data':          _safe_json(trend_data),
 
         # Summary stat cards
         'total_org_emissions': total_org_emissions,
