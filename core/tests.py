@@ -2,6 +2,8 @@ import csv
 import io
 from datetime import date, timedelta
 
+from django.conf import settings
+from django.core.cache import cache
 from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
@@ -388,3 +390,125 @@ class SecurityAndValidationTests(EcoTrackWorkspaceTestsMixin, TestCase):
         self.assertFalse(form.is_valid())
         self.assertIn("username", form.errors)
         self.assertIn("email", form.errors)
+
+
+class LoopholeHardeningTests(EcoTrackWorkspaceTestsMixin, TestCase):
+    def test_script_json_escapes_closing_script_tag(self):
+        payload = "</script><script>alert(1)</script>"
+        Department.objects.create(
+            name=payload,
+            location="HQ",
+            organization=self.org_a,
+        )
+        ActivityLog.objects.create(
+            department=Department.objects.get(name=payload),
+            logged_by=self.admin_user,
+            category="Electricity",
+            quantity=10,
+            activity_date=date(2026, 6, 1),
+        )
+        self.client.force_login(self.admin_user)
+        cache.set(f"strategic_report_org_{self.org_a.id}", "Cached report", timeout=60)
+        resp = self.client.get(reverse("admin_analytics"))
+        self.assertEqual(resp.status_code, 200)
+        self.assertNotContains(resp, payload)
+        self.assertContains(resp, "\\u003c/script\\u003e")
+
+    def test_csv_export_neutralizes_formula_injection(self):
+        formula_dept = Department.objects.create(
+            name="=SUM(1+1)",
+            location="HQ",
+            organization=self.org_a,
+        )
+        ActivityLog.objects.create(
+            department=formula_dept,
+            logged_by=self.admin_user,
+            category="Electricity",
+            quantity=5,
+            activity_date=date(2026, 6, 15),
+        )
+        self.client.force_login(self.admin_user)
+        resp = self.client.get(reverse("export_csv"), {"dept_id": formula_dept.id})
+        self.assertEqual(resp.status_code, 200)
+        rows = list(csv.reader(io.StringIO(resp.content.decode("utf-8"))))
+        self.assertEqual(rows[4][1], "'=SUM(1+1)")
+
+    def test_staff_user_blocked_from_admin_views(self):
+        staff = User.objects.create_user(
+            username="staff_user",
+            email="staff@solaris.test",
+            password="StaffPassword!99",
+        )
+        UserProfile.objects.create(
+            user=staff,
+            organization=self.org_a,
+            role="STAFF",
+        )
+        self.client.force_login(staff)
+        for name in ("dashboard", "admin_analytics", "goal_tracking"):
+            resp = self.client.get(reverse(name))
+            self.assertRedirects(resp, reverse("login"))
+
+        post_resp = self.client.post(
+            reverse("goal_tracking"),
+            {
+                "action": "create",
+                "title": "Unauthorized Goal",
+                "target_kg": "100",
+                "start_date": "2026-06-01",
+                "end_date": "2026-12-01",
+            },
+        )
+        self.assertRedirects(post_resp, reverse("login"))
+        self.assertFalse(CarbonGoal.objects.filter(title="Unauthorized Goal").exists())
+
+    def test_manage_departments_rejects_invalid_email(self):
+        self.client.force_login(self.admin_user)
+        resp = self.client.post(
+            reverse("department_list"),
+            {
+                "name": "Research",
+                "location": "Delhi",
+                "email": "not-an-email",
+                "password": "ValidPassword!99",
+            },
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertFalse(Department.objects.filter(name="Research").exists())
+
+    def test_activity_rejects_future_date(self):
+        tomorrow = (date.today() + timedelta(days=1)).isoformat()
+        self.client.force_login(self.ops_manager)
+        add_resp = self.client.post(
+            reverse("add_activity"),
+            {"category": "Electricity", "quantity": "10", "activity_date": tomorrow},
+        )
+        self.assertEqual(add_resp.status_code, 200)
+        self.assertFalse(ActivityLog.objects.filter(activity_date=tomorrow).exists())
+
+        log = ActivityLog.objects.filter(department=self.dept_ops).first()
+        edit_resp = self.client.post(
+            reverse("edit_activity", args=[log.id]),
+            {"category": "Electricity", "quantity": "10", "activity_date": tomorrow},
+        )
+        self.assertEqual(edit_resp.status_code, 200)
+        log.refresh_from_db()
+        self.assertNotEqual(log.activity_date.isoformat(), tomorrow)
+
+    def test_logout_requires_post(self):
+        self.client.force_login(self.admin_user)
+        get_resp = self.client.get(reverse("logout"))
+        self.assertEqual(get_resp.status_code, 302)
+        self.assertIn("_auth_user_id", self.client.session)
+
+        post_resp = self.client.post(reverse("logout"))
+        self.assertRedirects(post_resp, reverse("landing_page"))
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_security_cookie_and_header_settings(self):
+        self.assertTrue(settings.SESSION_COOKIE_HTTPONLY)
+        self.assertTrue(settings.CSRF_COOKIE_HTTPONLY)
+        self.assertEqual(settings.SESSION_COOKIE_SAMESITE, "Lax")
+        self.assertEqual(settings.CSRF_COOKIE_SAMESITE, "Lax")
+        self.assertTrue(settings.SECURE_CONTENT_TYPE_NOSNIFF)
+        self.assertEqual(settings.X_FRAME_OPTIONS, "DENY")
