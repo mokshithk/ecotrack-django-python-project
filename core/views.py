@@ -1081,6 +1081,16 @@ def delete_activity(request, log_id):
 import csv
 from django.http import HttpResponse
 
+
+def _csv_safe(value):
+    """Neutralize spreadsheet formula injection (CWE-1236) in exported cells."""
+    if not isinstance(value, str):
+        return value
+    if value.startswith(('=', '+', '-', '@', '\t', '\r')) or value.lstrip().startswith(('=', '+', '-', '@')):
+        return "'" + value
+    return value
+
+
 @login_required
 def export_csv(request):
 
@@ -1184,7 +1194,7 @@ def export_csv(request):
 
     # Row 2 — Meta: org name + generation date
     writer.writerow([
-        'Organization:', org_name,
+        'Organization:', _csv_safe(org_name),
         'Generated:',    date.today().strftime('%Y-%m-%d'),
     ])
 
@@ -1205,8 +1215,8 @@ def export_csv(request):
     for row in logs:
         writer.writerow([
             row.activity_date.strftime('%Y-%m-%d'),   # explicit strftime avoids AttributeError
-            row.department.name,
-            row.category,
+            _csv_safe(row.department.name),
+            _csv_safe(row.category),
             row.quantity,
             UNITS.get(row.category, 'units'),
             row.emissions_amount,
