@@ -6,6 +6,8 @@ from dateutil.relativedelta import relativedelta
 from django.db.models.functions import TruncMonth
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
 from django.db import transaction
 from django.db.models import Q, Sum
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
@@ -123,6 +125,8 @@ def login_view(request):
 # 4. Logout
 # ─────────────────────────────────────────────────────────────────
 def logout_view(request):
+    if request.method != 'POST':
+        return redirect('dashboard')
     logout(request)
     return redirect('landing_page')
 
@@ -166,6 +170,10 @@ def dashboard(request):
         return redirect('manager_dashboard')
 
     admin_profile = getattr(request.user, 'userprofile', None)
+    is_admin = request.user.is_superuser or bool(admin_profile and admin_profile.role == 'ADMIN')
+    if not is_admin:
+        messages.error(request, "Admin access required.")
+        return redirect('login')
     org_name      = admin_profile.organization.name if admin_profile else "EcoTrack"
     org           = admin_profile.organization       if admin_profile else None
 
@@ -585,6 +593,8 @@ def add_activity(request):
         else:
             try:
                 parsed_date = date.fromisoformat(activity_date)
+                if parsed_date > date.today():
+                    errors.append("Activity date cannot be in the future.")
             except ValueError:
                 errors.append("Activity date must be a valid YYYY-MM-DD date.")
 
@@ -682,6 +692,13 @@ def manage_departments(request):
         elif len(password) < 8:
             messages.error(request, "Manager password must be at least 8 characters.")
         else:
+            try:
+                validate_email(email)
+            except ValidationError:
+                messages.error(request, "Please enter a valid manager email address.")
+                email = None
+
+        if email and not missing and len(password) >= 8:
             # ── Duplicate-email guard (case-insensitive) ──────────
             if User.objects.filter(Q(username__iexact=email) | Q(email__iexact=email)).exists():
                 messages.error(
@@ -984,6 +1001,8 @@ def edit_activity(request, log_id):
         else:
             try:
                 parsed_date = date.fromisoformat(date_raw)
+                if parsed_date > date.today():
+                    errors.append("Activity date cannot be in the future.")
             except ValueError:
                 errors.append("Activity date must be a valid YYYY-MM-DD date.")
 
@@ -1422,6 +1441,10 @@ def admin_analytics(request):
         return redirect('manager_dashboard')
 
     admin_profile = getattr(request.user, 'userprofile', None)
+    is_admin = request.user.is_superuser or bool(admin_profile and admin_profile.role == 'ADMIN')
+    if not is_admin:
+        messages.error(request, "Admin access required.")
+        return redirect('login')
     org      = admin_profile.organization if admin_profile else None
     org_name = org.name if org else "EcoTrack"
 
@@ -1628,6 +1651,10 @@ def goal_tracking(request):
         return redirect('manager_dashboard')
 
     admin_profile = getattr(request.user, 'userprofile', None)
+    is_admin = request.user.is_superuser or bool(admin_profile and admin_profile.role == 'ADMIN')
+    if not is_admin:
+        messages.error(request, "Admin access required.")
+        return redirect('login')
     org           = admin_profile.organization if admin_profile else None
     org_name      = org.name if org else "EcoTrack"
 

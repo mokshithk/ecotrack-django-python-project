@@ -90,7 +90,10 @@
           <span>{{ org_name|default:"EcoTrack" }}</span>
         </a>
 
-        <a href="{% url 'logout' %}" class="btn-studio btn-paper btn-sm">Sign out</a>
+        <form method="post" action="{% url 'logout' %}" style="margin:0;display:inline-flex;">
+          {% csrf_token %}
+          <button type="submit" class="btn-studio btn-paper btn-sm">Sign out</button>
+        </form>
 
         <button type="button" class="studio-mobile-toggle" id="studioMobileToggle" aria-label="Toggle navigation">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
