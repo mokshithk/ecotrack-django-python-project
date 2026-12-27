@@ -73,3 +73,26 @@ class OrganizationForm(forms.ModelForm):
         if Organization.objects.filter(name__iexact=name).exists():
             raise ValidationError("An organization with this name already exists.")
         return name
+
+
+class ProfileUpdateForm(forms.ModelForm):
+    email = forms.EmailField(required=True)
+
+    class Meta:
+        model = User
+        fields = ["first_name", "last_name", "email"]
+
+    def clean_first_name(self):
+        return self.cleaned_data.get("first_name", "").strip()
+
+    def clean_last_name(self):
+        return self.cleaned_data.get("last_name", "").strip()
+
+    def clean_email(self):
+        email = self.cleaned_data.get("email", "").strip()
+        qs = User.objects.filter(email__iexact=email)
+        if self.instance and self.instance.pk:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise ValidationError("Another account is already using this email address.")
+        return email
