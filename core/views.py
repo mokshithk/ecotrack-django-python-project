@@ -18,7 +18,7 @@ from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 
 from .models import UserProfile, Organization, Department, ActivityLog, CarbonGoal
-from .forms import UserRegistrationForm, OrganizationForm
+from .forms import UserRegistrationForm, OrganizationForm, ProfileUpdateForm
 
 
 def _safe_json(value) -> str:
@@ -1987,14 +1987,26 @@ def account_settings(request):
         return redirect('dashboard')
 
     if request.method == 'POST':
-        form = PasswordChangeForm(request.user, request.POST)
-        if form.is_valid():
-            user = form.save()
-            update_session_auth_hash(request, user)
-            messages.success(request, "Password updated successfully.")
-            return redirect('account_settings')
-        messages.error(request, "Please correct the errors below.")
+        action = request.POST.get('action', 'change_password')
+        if action == 'update_profile':
+            profile_form = ProfileUpdateForm(request.POST, instance=request.user)
+            form = PasswordChangeForm(request.user)
+            if profile_form.is_valid():
+                profile_form.save()
+                messages.success(request, "Profile updated successfully.")
+                return redirect('account_settings')
+            messages.error(request, "Please correct the profile errors below.")
+        else:
+            profile_form = ProfileUpdateForm(instance=request.user)
+            form = PasswordChangeForm(request.user, request.POST)
+            if form.is_valid():
+                user = form.save()
+                update_session_auth_hash(request, user)
+                messages.success(request, "Password updated successfully.")
+                return redirect('account_settings')
+            messages.error(request, "Please correct the errors below.")
     else:
+        profile_form = ProfileUpdateForm(instance=request.user)
         form = PasswordChangeForm(request.user)
 
     return render(request, 'core/account.html', {
@@ -2003,5 +2015,6 @@ def account_settings(request):
         'base_template': base_template,
         'org_name': org_name,
         'dept': dept,
+        'profile_form': profile_form,
         'form': form,
     })
