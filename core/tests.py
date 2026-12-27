@@ -279,6 +279,52 @@ class AccountSettingsTests(EcoTrackWorkspaceTestsMixin, TestCase):
         self.admin_user.refresh_from_db()
         self.assertTrue(self.admin_user.check_password("OldPassword!99"))
 
+    def test_profile_update_saves_name_and_email_without_changing_username(self):
+        self.client.force_login(self.ops_manager)
+        resp = self.client.post(
+            reverse("account_settings"),
+            {
+                "action": "update_profile",
+                "first_name": "  Arjun ",
+                "last_name": " Rao ",
+                "email": "arjun.rao@solaris.test",
+            },
+        )
+        self.assertRedirects(resp, reverse("account_settings"))
+        self.ops_manager.refresh_from_db()
+        self.assertEqual(self.ops_manager.username, "ops_mgr")
+        self.assertEqual(self.ops_manager.first_name, "Arjun")
+        self.assertEqual(self.ops_manager.last_name, "Rao")
+        self.assertEqual(self.ops_manager.email, "arjun.rao@solaris.test")
+
+    def test_profile_update_rejects_duplicate_and_invalid_email(self):
+        self.client.force_login(self.ops_manager)
+        dup_resp = self.client.post(
+            reverse("account_settings"),
+            {
+                "action": "update_profile",
+                "first_name": "Ops",
+                "last_name": "User",
+                "email": "ADMIN@SOLARIS.TEST",
+            },
+        )
+        self.assertEqual(dup_resp.status_code, 200)
+        self.assertIn("email", dup_resp.context["profile_form"].errors)
+        self.ops_manager.refresh_from_db()
+        self.assertEqual(self.ops_manager.email, "ops@solaris.test")
+
+        bad_resp = self.client.post(
+            reverse("account_settings"),
+            {
+                "action": "update_profile",
+                "first_name": "Ops",
+                "last_name": "User",
+                "email": "not-an-email",
+            },
+        )
+        self.assertEqual(bad_resp.status_code, 200)
+        self.assertIn("email", bad_resp.context["profile_form"].errors)
+
 
 class SecurityAndValidationTests(EcoTrackWorkspaceTestsMixin, TestCase):
     def test_login_respects_safe_next_and_blocks_external_host(self):
