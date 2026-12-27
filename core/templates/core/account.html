@@ -70,8 +70,21 @@
     gap: 0.15rem;
   }
 
+  .account-forms-col {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .profile-name-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
   @media (max-width: 820px) {
-    .account-split {
+    .account-split,
+    .profile-name-grid {
       grid-template-columns: 1fr;
     }
   }
@@ -83,7 +96,7 @@
     <div>
       <div class="studio-kicker">Security &amp; Profile</div>
       <h1 class="studio-title">Account Settings</h1>
-      <p class="studio-subtitle">Review your workspace assignment and update your sign-in password.</p>
+      <p class="studio-subtitle">Update your profile details and sign-in password.</p>
     </div>
 
     <div class="studio-actions">
@@ -129,56 +142,142 @@
       </div>
     </aside>
 
-    <section class="sheet">
-      <div class="sheet-head">
-        <div>
-          <div class="sheet-title">Change Password</div>
-          <div class="sheet-sub">Your current session stays signed in after updating</div>
+    <div class="account-forms-col">
+      <section class="sheet">
+        <div class="sheet-head">
+          <div>
+            <div class="sheet-title">Profile Details</div>
+            <div class="sheet-sub">Your sign-in username stays unchanged</div>
+          </div>
         </div>
-      </div>
 
-      <div class="sheet-body">
-        <form method="POST" action="" style="display:flex;flex-direction:column;gap:1.15rem;">
-          {% csrf_token %}
+        <div class="sheet-body">
+          <form method="POST" action="" style="display:flex;flex-direction:column;gap:1.15rem;">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="update_profile" />
 
-          {% if form.non_field_errors %}
-            <div class="pw-error-box" role="alert">
-              {% for error in form.non_field_errors %}
-                <div>{{ error }}</div>
-              {% endfor %}
+            <div class="profile-name-grid">
+              <div class="field-group">
+                <label class="field-label" for="{{ profile_form.first_name.id_for_label }}">First Name</label>
+                <input
+                  class="field-control"
+                  type="text"
+                  id="{{ profile_form.first_name.id_for_label }}"
+                  name="{{ profile_form.first_name.html_name }}"
+                  value="{{ profile_form.first_name.value|default:'' }}"
+                  maxlength="150"
+                  autocomplete="given-name"
+                />
+                {% if profile_form.first_name.errors %}
+                  <ul class="pw-field-errors">
+                    {% for error in profile_form.first_name.errors %}
+                      <li>{{ error }}</li>
+                    {% endfor %}
+                  </ul>
+                {% endif %}
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="{{ profile_form.last_name.id_for_label }}">Last Name</label>
+                <input
+                  class="field-control"
+                  type="text"
+                  id="{{ profile_form.last_name.id_for_label }}"
+                  name="{{ profile_form.last_name.html_name }}"
+                  value="{{ profile_form.last_name.value|default:'' }}"
+                  maxlength="150"
+                  autocomplete="family-name"
+                />
+                {% if profile_form.last_name.errors %}
+                  <ul class="pw-field-errors">
+                    {% for error in profile_form.last_name.errors %}
+                      <li>{{ error }}</li>
+                    {% endfor %}
+                  </ul>
+                {% endif %}
+              </div>
             </div>
-          {% endif %}
 
-          {% for field in form %}
             <div class="field-group">
-              <label class="field-label" for="{{ field.id_for_label }}">{{ field.label }} <em>*</em></label>
+              <label class="field-label" for="{{ profile_form.email.id_for_label }}">Email Address <em>*</em></label>
               <input
                 class="field-control"
-                type="password"
-                id="{{ field.id_for_label }}"
-                name="{{ field.html_name }}"
-                autocomplete="{% if field.html_name == 'old_password' %}current-password{% else %}new-password{% endif %}"
+                type="email"
+                id="{{ profile_form.email.id_for_label }}"
+                name="{{ profile_form.email.html_name }}"
+                value="{{ profile_form.email.value|default:'' }}"
+                autocomplete="email"
                 required
               />
-              {% if field.errors %}
+              {% if profile_form.email.errors %}
                 <ul class="pw-field-errors">
-                  {% for error in field.errors %}
+                  {% for error in profile_form.email.errors %}
                     <li>{{ error }}</li>
                   {% endfor %}
                 </ul>
               {% endif %}
-              {% if field.help_text %}
-                <div class="field-hint">{{ field.help_text|safe }}</div>
-              {% endif %}
+              <div class="field-hint">Updating your email does not change your login username (<code>{{ request.user.username }}</code>).</div>
             </div>
-          {% endfor %}
 
-          <div style="display:flex;justify-content:flex-end;gap:0.6rem;padding-top:0.9rem;border-top:1px solid var(--line);">
-            <a href="{% if role == 'admin' %}{% url 'dashboard' %}{% else %}{% url 'manager_dashboard' %}{% endif %}" class="btn-studio btn-paper">Cancel</a>
-            <button type="submit" class="btn-studio btn-pine">Update Password</button>
+            <div style="display:flex;justify-content:flex-end;gap:0.6rem;padding-top:0.9rem;border-top:1px solid var(--line);">
+              <button type="submit" class="btn-studio btn-pine">Save Profile</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <section class="sheet">
+        <div class="sheet-head">
+          <div>
+            <div class="sheet-title">Change Password</div>
+            <div class="sheet-sub">Your current session stays signed in after updating</div>
           </div>
-        </form>
-      </div>
-    </section>
+        </div>
+
+        <div class="sheet-body">
+          <form method="POST" action="" style="display:flex;flex-direction:column;gap:1.15rem;">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="change_password" />
+
+            {% if form.non_field_errors %}
+              <div class="pw-error-box" role="alert">
+                {% for error in form.non_field_errors %}
+                  <div>{{ error }}</div>
+                {% endfor %}
+              </div>
+            {% endif %}
+
+            {% for field in form %}
+              <div class="field-group">
+                <label class="field-label" for="{{ field.id_for_label }}">{{ field.label }} <em>*</em></label>
+                <input
+                  class="field-control"
+                  type="password"
+                  id="{{ field.id_for_label }}"
+                  name="{{ field.html_name }}"
+                  autocomplete="{% if field.html_name == 'old_password' %}current-password{% else %}new-password{% endif %}"
+                  required
+                />
+                {% if field.errors %}
+                  <ul class="pw-field-errors">
+                    {% for error in field.errors %}
+                      <li>{{ error }}</li>
+                    {% endfor %}
+                  </ul>
+                {% endif %}
+                {% if field.help_text %}
+                  <div class="field-hint">{{ field.help_text|safe }}</div>
+                {% endif %}
+              </div>
+            {% endfor %}
+
+            <div style="display:flex;justify-content:flex-end;gap:0.6rem;padding-top:0.9rem;border-top:1px solid var(--line);">
+              <a href="{% if role == 'admin' %}{% url 'dashboard' %}{% else %}{% url 'manager_dashboard' %}{% endif %}" class="btn-studio btn-paper">Cancel</a>
+              <button type="submit" class="btn-studio btn-pine">Update Password</button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </div>
   </div>
 {% endblock %}
