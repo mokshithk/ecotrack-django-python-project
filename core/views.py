@@ -1,15 +1,19 @@
-﻿# At the top of views.py, add to the existing import block:
+﻿import csv
 import json
 import math
 from datetime import date
+from urllib.parse import urlencode
 from dateutil.relativedelta import relativedelta
-from django.db.models.functions import TruncMonth
-from django.shortcuts import render, redirect, get_object_or_404
-from django.contrib import messages
+from django.core.cache import cache
 from django.core.exceptions import ValidationError
+from django.core.paginator import Paginator
 from django.core.validators import validate_email
 from django.db import transaction
 from django.db.models import Q, Sum
+from django.db.models.functions import TruncMonth
+from django.http import HttpResponse, JsonResponse
+from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.contrib.auth.forms import PasswordChangeForm
 from django.contrib.auth.models import User
@@ -19,6 +23,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 
 from .models import UserProfile, Organization, Department, ActivityLog, CarbonGoal
 from .forms import UserRegistrationForm, OrganizationForm, ProfileUpdateForm
+from .utils import get_gemini_recommendations
 
 
 def _safe_json(value) -> str:
@@ -146,8 +151,6 @@ def logout_view(request):
 # from .utils import get_gemini_recommendations  ← already present
 # import os                                      ← add this
 # from dateutil.relativedelta import relativedelta ← already present
-
-import os   # add to the import block at top of views.py
 
 
 # ─────────────────────────────────────────────────────────────────
@@ -863,13 +866,6 @@ def edit_organization(request):
 #     Managers are NOT guaranteed to have a UserProfile, so org is
 #     resolved through the Department → Organization FK instead.
 # ─────────────────────────────────────────────────────────────────
-import json
-import math
-from datetime import date
-from dateutil.relativedelta import relativedelta   # pip install python-dateutil
-
-from django.db.models.functions import TruncMonth
-
 @login_required
 def manager_analytics(request):
     """
@@ -1050,7 +1046,6 @@ def edit_activity(request, log_id):
 #     Security: the get_object_or_404 scopes to dept so a manager
 #     can never delete another department's logs.
 # ─────────────────────────────────────────────────────────────────
-from django.http import JsonResponse
 @login_required
 def delete_activity(request, log_id):
     dept = Department.objects.filter(managed_by=request.user).first()
@@ -1097,10 +1092,6 @@ def delete_activity(request, log_id):
 #     …      One data row per ActivityLog entry (date-desc order)
 #     Last   TOTAL EMISSIONS footer
 # ─────────────────────────────────────────────────────────────────
-import csv
-from django.http import HttpResponse
-
-
 def _csv_safe(value):
     """Neutralize spreadsheet formula injection (CWE-1236) in exported cells."""
     if not isinstance(value, str):
@@ -1255,9 +1246,6 @@ def export_csv(request):
 #   from .utils import get_gemini_recommendations
 #
 # ─────────────────────────────────────────────────────────────────
-
-from django.core.cache import cache
-from .utils import get_gemini_recommendations
 
 @login_required
 def eco_insights(request):
@@ -1837,9 +1825,6 @@ def goal_tracking(request):
 # ─────────────────────────────────────────────────────────────────
 # 16. Full Activity Ledger (Admin org-wide & Manager branch-scoped)
 # ─────────────────────────────────────────────────────────────────
-from django.core.paginator import Paginator
-from urllib.parse import urlencode
-
 @login_required
 def activity_logs(request):
     CATEGORIES = ['Electricity', 'Water', 'Petrol', 'Diesel', 'Travel']
