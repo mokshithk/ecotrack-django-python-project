@@ -2027,3 +2027,72 @@ def download_import_template(request):
     writer.writerow([sample_date, 'Diesel', 40])
     writer.writerow([sample_date, 'Travel', 85])
     return response
+
+
+# ─────────────────────────────────────────────────────────────────
+# 19. Bulk CSV Activity Import (Manager)
+# ─────────────────────────────────────────────────────────────────
+@login_required
+def import_activities(request):
+    dept = Department.objects.select_related('organization').filter(
+        managed_by=request.user
+    ).first()
+    if not dept:
+        messages.error(request, "Only department managers can import activity logs.")
+        return redirect('dashboard')
+
+    org_name = dept.organization.name if dept.organization else "EcoTrack"
+    row_errors = []
+    import_summary = None
+    skip_invalid = False
+
+    if request.method == 'POST':
+        skip_invalid = request.POST.get('skip_invalid') == '1'
+        valid_rows, row_errors, fatal_error = parse_activity_csv(request.FILES.get('csv_file'))
+
+        if fatal_error:
+            messages.error(request, fatal_error)
+        elif row_errors and not skip_invalid:
+            messages.error(
+                request,
+                f"Import stopped: {len(row_errors)} row(s) have validation issues. "
+                "Fix the file or check skip invalid rows."
+            )
+        elif not valid_rows:
+            messages.error(request, "No valid rows found to import.")
+        else:
+            created = []
+            with transaction.atomic():
+                for row in valid_rows:
+                    created.append(
+                        ActivityLog.objects.create(
+                            department=dept,
+                            logged_by=request.user,
+                            category=row['category'],
+                            quantity=row['quantity'],
+                            activity_date=row['activity_date'],
+                        )
+                    )
+            total_co2 = round(sum(item.emissions_amount for item in created), 2)
+            from .models import log_dashboard_event
+            log_dashboard_event(
+                dept.organization,
+                f"Manager '{request.user.username}' imported {len(created)} activity row(s) into {dept.name}.",
+            )
+            import_summary = {
+                'imported_count': len(created),
+                'skipped_count': len(row_errors),
+                'total_co2': total_co2,
+            }
+            messages.success(
+                request,
+                f"Imported {len(created)} entr{'y' if len(created) == 1 else 'ies'} ({total_co2} kg CO₂)."
+            )
+
+    return render(request, 'manager/import_activities.html', {
+        'dept': dept,
+        'org_name': org_name,
+        'row_errors': row_errors,
+        'import_summary': import_summary,
+        'skip_invalid': skip_invalid,
+    })
