@@ -50,6 +50,7 @@
 
     <div class="studio-actions">
       <a href="{% url 'department_list' %}" class="btn-studio btn-paper btn-sm">&larr; Departments</a>
+      <a href="{% url 'export_csv' %}?dept_id={{ dept.id }}" class="btn-studio btn-paper btn-sm">Export CSV</a>
       <a href="{% url 'manager_analytics' %}?dept_id={{ dept.id }}" class="btn-studio btn-paper btn-sm">Full Charts</a>
       <a href="?refresh=1" class="btn-studio btn-pine btn-sm">Refresh Brief</a>
     </div>
