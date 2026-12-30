@@ -1,0 +1,288 @@
+{% extends 'manager/base_manager.html' %}
+
+{% block page_title %}Bulk Import CSV{% endblock %}
+{% block nav_add_activity %}active{% endblock %}
+
+{% block extra_head %}
+<style>
+  .import-split {
+    display: grid;
+    grid-template-columns: 1.25fr 0.75fr;
+    gap: 1.25rem;
+    align-items: start;
+  }
+
+  .drop-zone {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    padding: 2rem 1.25rem;
+    border-radius: var(--r-md);
+    border: 1.5px dashed var(--line-strong);
+    background: var(--bg-tint);
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.16s ease, background-color 0.16s ease;
+  }
+
+  .drop-zone:hover,
+  .drop-zone.dragover {
+    border-color: var(--pine);
+    background: var(--pine-soft);
+  }
+
+  .drop-zone input[type="file"] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .drop-title {
+    font-weight: 600;
+    font-size: 0.92rem;
+    color: var(--ink-1);
+  }
+
+  .drop-sub {
+    font-size: 0.8rem;
+    color: var(--ink-3);
+  }
+
+  .drop-file {
+    margin-top: 0.35rem;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--pine);
+    font-weight: 600;
+  }
+
+  .check-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    padding: 0.75rem 0.9rem;
+    border-radius: var(--r-sm);
+    background: var(--bg-tint);
+    border: 1px solid var(--line);
+    font-size: 0.84rem;
+    color: var(--ink-2);
+    cursor: pointer;
+  }
+
+  .check-row input {
+    margin-top: 0.2rem;
+    accent-color: var(--pine);
+  }
+
+  .schema-row-dark {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.52rem 0;
+    border-bottom: 1px solid var(--obsidian-line);
+    font-size: 0.8rem;
+    color: #cbd5d0;
+  }
+
+  .schema-row-dark:last-child {
+    border-bottom: none;
+  }
+
+  @media (max-width: 960px) {
+    .import-split {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+  <div class="studio-head">
+    <div>
+      <div class="studio-kicker">{{ dept.name }} · Batch Upload</div>
+      <h1 class="studio-title">Bulk Import CSV</h1>
+      <p class="studio-subtitle">Upload multiple utility, fuel, water, or travel logs in one batch.</p>
+    </div>
+
+    <div class="studio-actions">
+      <a href="{% url 'download_import_template' %}" class="btn-studio btn-paper btn-sm">Download Template</a>
+      <a href="{% url 'manager_activity_logs' %}" class="btn-studio btn-paper btn-sm">&larr; All Logs</a>
+    </div>
+  </div>
+
+  {% if import_summary %}
+    <section class="metric-strip">
+      <div class="metric-cell">
+        <div class="metric-label">Imported Rows</div>
+        <div class="metric-val" style="color:var(--ok);">{{ import_summary.imported_count }}</div>
+        <div class="metric-note">Saved to {{ dept.name }}</div>
+      </div>
+
+      <div class="metric-cell">
+        <div class="metric-label">Skipped Rows</div>
+        <div class="metric-val" style="{% if import_summary.skipped_count %}color:var(--warn);{% endif %}">{{ import_summary.skipped_count }}</div>
+        <div class="metric-note">Flagged during validation</div>
+      </div>
+
+      <div class="metric-cell">
+        <div class="metric-label">CO₂ Added</div>
+        <div class="metric-val">{{ import_summary.total_co2 }}<span class="metric-unit">kg CO₂</span></div>
+        <div class="metric-note">Auto-calculated from factors</div>
+      </div>
+    </section>
+  {% endif %}
+
+  <div class="import-split">
+    <div style="display:flex;flex-direction:column;gap:1.25rem;">
+      <section class="sheet">
+        <div class="sheet-head">
+          <div>
+            <div class="sheet-title">Upload CSV Batch</div>
+            <div class="sheet-sub">UTF-8 .csv · max 500 rows · max 1 MB</div>
+          </div>
+          {% if import_summary %}
+            <a href="{% url 'manager_activity_logs' %}" class="btn-studio btn-paper btn-sm">View Ledger &rarr;</a>
+          {% endif %}
+        </div>
+
+        <div class="sheet-body">
+          <form method="POST" action="{% url 'import_activities' %}" enctype="multipart/form-data" style="display:flex;flex-direction:column;gap:1.15rem;">
+            {% csrf_token %}
+
+            <label class="drop-zone" id="csvDropZone" for="csvFile">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="color:var(--pine);">
+                <path d="M12 16V4M7 9l5-5 5 5" />
+                <path d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2" />
+              </svg>
+              <span class="drop-title">Drop a CSV file here or click to browse</span>
+              <span class="drop-sub">Required headers: date, category, quantity</span>
+              <span class="drop-file" id="csvFileName"></span>
+              <input type="file" id="csvFile" name="csv_file" accept=".csv,text/csv" required />
+            </label>
+
+            <label class="check-row" for="skipInvalid">
+              <input type="checkbox" id="skipInvalid" name="skip_invalid" value="1" {% if skip_invalid %}checked{% endif %} />
+              <span>
+                <strong style="color:var(--ink-1);display:block;font-weight:600;">Skip invalid rows and import valid entries</strong>
+                When unchecked, any invalid row rejects the whole batch so you can fix and re-upload cleanly.
+              </span>
+            </label>
+
+            <div style="display:flex;justify-content:flex-end;gap:0.6rem;padding-top:0.85rem;border-top:1px solid var(--line);">
+              <a href="{% url 'add_activity' %}" class="btn-studio btn-paper">Single Entry</a>
+              <button type="submit" class="btn-studio btn-pine">Import CSV</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      {% if row_errors %}
+        <section class="sheet">
+          <div class="sheet-head">
+            <div>
+              <div class="sheet-title" style="color:var(--danger);">Row Validation Issues</div>
+              <div class="sheet-sub">{{ row_errors|length }} row{{ row_errors|length|pluralize }} need attention</div>
+            </div>
+          </div>
+
+          <div class="ledger-scroll">
+            <table class="ledger-table">
+              <thead>
+                <tr>
+                  <th style="width:90px;">Line</th>
+                  <th>Issue</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for item in row_errors %}
+                  <tr>
+                    <td class="mono" style="font-weight:600;">Row {{ item.line }}</td>
+                    <td style="color:var(--ink-2);">{{ item.error }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      {% endif %}
+    </div>
+
+    <aside class="obsidian-deck" style="padding:1.5rem;">
+      <div class="mono" style="font-size:0.7rem;letter-spacing:0.08em;text-transform:uppercase;color:#34d399;margin-bottom:0.5rem;">
+        Expected CSV Schema
+      </div>
+      <div class="schema-row-dark">
+        <span class="mono" style="color:#f4f7f5;">date</span>
+        <span>YYYY-MM-DD (not future)</span>
+      </div>
+      <div class="schema-row-dark">
+        <span class="mono" style="color:#f4f7f5;">category</span>
+        <span>One of 5 sources below</span>
+      </div>
+      <div class="schema-row-dark" style="margin-bottom:1.25rem;">
+        <span class="mono" style="color:#f4f7f5;">quantity</span>
+        <span>Positive number (&gt; 0)</span>
+      </div>
+
+      <div style="padding-top:1rem;border-top:1px solid var(--obsidian-line);">
+        <div style="font-size:0.75rem;font-weight:600;color:#cbd5d0;margin-bottom:0.5rem;">Accepted Categories &amp; Factors</div>
+        <div class="schema-row-dark"><span>Electricity</span><span class="mono" style="color:#34d399;">0.85 kg / kWh</span></div>
+        <div class="schema-row-dark"><span>Water</span><span class="mono" style="color:#34d399;">0.30 kg / L</span></div>
+        <div class="schema-row-dark"><span>Petrol</span><span class="mono" style="color:#34d399;">2.31 kg / L</span></div>
+        <div class="schema-row-dark"><span>Diesel</span><span class="mono" style="color:#34d399;">2.68 kg / L</span></div>
+        <div class="schema-row-dark"><span>Travel</span><span class="mono" style="color:#34d399;">0.18 kg / km</span></div>
+      </div>
+
+      <div style="margin-top:1.25rem;">
+        <a href="{% url 'download_import_template' %}" class="btn-studio btn-paper btn-sm" style="width:100%;justify-content:center;">
+          Download Sample Template
+        </a>
+      </div>
+    </aside>
+  </div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  (function () {
+    var zone = document.getElementById('csvDropZone');
+    var input = document.getElementById('csvFile');
+    var nameEl = document.getElementById('csvFileName');
+    if (!zone || !input || !nameEl) return;
+
+    function showFile(file) {
+      if (!file) {
+        nameEl.textContent = '';
+        return;
+      }
+      var kb = (file.size / 1024).toFixed(1);
+      nameEl.textContent = file.name + ' (' + kb + ' KB)';
+    }
+
+    input.addEventListener('change', function () {
+      showFile(input.files && input.files[0]);
+    });
+
+    ['dragenter', 'dragover'].forEach(function (evt) {
+      zone.addEventListener(evt, function (e) {
+        e.preventDefault();
+        zone.classList.add('dragover');
+      });
+    });
+
+    ['dragleave', 'drop'].forEach(function (evt) {
+      zone.addEventListener(evt, function () {
+        zone.classList.remove('dragover');
+      });
+    });
+  })();
+</script>
+{% endblock %}
