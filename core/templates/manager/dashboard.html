@@ -202,6 +202,7 @@
         <div class="sheet-sub">Last 10 records submitted for {{ dept.name }}</div>
       </div>
       <div style="display:flex;gap:0.45rem;align-items:center;">
+        <a href="{% url 'import_activities' %}" class="btn-studio btn-paper btn-sm">Import CSV</a>
         <a href="{% url 'manager_activity_logs' %}" class="btn-studio btn-paper btn-sm">View all</a>
         <a href="{% url 'add_activity' %}" class="btn-studio btn-paper btn-sm">+ Add Entry</a>
       </div>

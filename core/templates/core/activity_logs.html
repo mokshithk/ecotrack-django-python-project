@@ -67,6 +67,7 @@
         Export{% if has_filters %} Filtered{% endif %} CSV
       </a>
       {% if role == 'manager' %}
+        <a href="{% url 'import_activities' %}" class="btn-studio btn-paper btn-sm">Import CSV</a>
         <a href="{% url 'add_activity' %}" class="btn-studio btn-pine btn-sm">+ Log Activity</a>
       {% endif %}
     </div>
