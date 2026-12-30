@@ -4,12 +4,13 @@ from datetime import date, timedelta
 
 from django.conf import settings
 from django.core.cache import cache
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
 
 from .forms import UserRegistrationForm
-from .models import ActivityLog, CarbonGoal, Department, Organization, UserProfile
+from .models import ActivityLog, CarbonGoal, DashboardActivity, Department, Organization, UserProfile
 
 
 class ActivityLogModelTests(TestCase):
@@ -558,3 +559,102 @@ class LoopholeHardeningTests(EcoTrackWorkspaceTestsMixin, TestCase):
         self.assertEqual(settings.CSRF_COOKIE_SAMESITE, "Lax")
         self.assertTrue(settings.SECURE_CONTENT_TYPE_NOSNIFF)
         self.assertEqual(settings.X_FRAME_OPTIONS, "DENY")
+
+
+class BulkCsvImportTests(EcoTrackWorkspaceTestsMixin, TestCase):
+    def _upload(self, content, name="batch.csv"):
+        if isinstance(content, str):
+            content = content.encode("utf-8")
+        return SimpleUploadedFile(name, content, content_type="text/csv")
+
+    def test_template_download_and_manager_only_guard(self):
+        self.client.force_login(self.admin_user)
+        blocked = self.client.get(reverse("download_import_template"))
+        self.assertRedirects(blocked, reverse("dashboard"))
+
+        self.client.force_login(self.ops_manager)
+        resp = self.client.get(reverse("download_import_template"))
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp["Content-Type"], "text/csv")
+        rows = list(csv.reader(io.StringIO(resp.content.decode("utf-8"))))
+        self.assertEqual(rows[0], ["date", "category", "quantity"])
+        self.assertEqual(len(rows), 6)
+
+    def test_valid_csv_imports_with_bom_and_logs_event(self):
+        self.client.force_login(self.ops_manager)
+        before_count = ActivityLog.objects.filter(department=self.dept_ops).count()
+        csv_text = "\ufeffDate,Category,Quantity\n2026-06-10,electricity,100\n2026-06-11,Diesel,10\n\n"
+        resp = self.client.post(
+            reverse("import_activities"),
+            {"csv_file": self._upload(csv_text)},
+        )
+        self.assertEqual(resp.status_code, 200)
+        summary = resp.context["import_summary"]
+        self.assertEqual(summary["imported_count"], 2)
+        self.assertEqual(summary["skipped_count"], 0)
+        self.assertAlmostEqual(summary["total_co2"], 111.8, places=2)
+        self.assertEqual(
+            ActivityLog.objects.filter(department=self.dept_ops).count(),
+            before_count + 2,
+        )
+        self.assertTrue(DashboardActivity.objects.filter(organization=self.org_a).exists())
+
+    def test_invalid_rows_reject_batch_unless_skip_enabled(self):
+        self.client.force_login(self.ops_manager)
+        before_count = ActivityLog.objects.filter(department=self.dept_ops).count()
+        tomorrow = (date.today() + timedelta(days=1)).isoformat()
+        csv_text = (
+            "date,category,quantity\n"
+            "2026-06-12,Water,20\n"
+            f"{tomorrow},Petrol,5\n"
+            "bad-date,Unknown,nan\n"
+        )
+        strict_resp = self.client.post(
+            reverse("import_activities"),
+            {"csv_file": self._upload(csv_text)},
+        )
+        self.assertEqual(strict_resp.status_code, 200)
+        self.assertIsNone(strict_resp.context["import_summary"])
+        self.assertEqual(len(strict_resp.context["row_errors"]), 2)
+        self.assertEqual(
+            ActivityLog.objects.filter(department=self.dept_ops).count(),
+            before_count,
+        )
+
+        skip_resp = self.client.post(
+            reverse("import_activities"),
+            {"csv_file": self._upload(csv_text), "skip_invalid": "1"},
+        )
+        self.assertEqual(skip_resp.status_code, 200)
+        summary = skip_resp.context["import_summary"]
+        self.assertEqual(summary["imported_count"], 1)
+        self.assertEqual(summary["skipped_count"], 2)
+        self.assertAlmostEqual(summary["total_co2"], 6.0, places=2)
+        self.assertEqual(
+            ActivityLog.objects.filter(department=self.dept_ops).count(),
+            before_count + 1,
+        )
+
+    def test_rejects_non_csv_and_missing_headers(self):
+        self.client.force_login(self.ops_manager)
+        wrong_ext = self.client.post(
+            reverse("import_activities"),
+            {"csv_file": self._upload("date,category,quantity\n", name="notes.txt")},
+        )
+        self.assertEqual(wrong_ext.status_code, 200)
+        self.assertIsNone(wrong_ext.context["import_summary"])
+
+        bad_header = self.client.post(
+            reverse("import_activities"),
+            {"csv_file": self._upload("day,type,amount\n2026-06-01,Water,10\n")},
+        )
+        self.assertEqual(bad_header.status_code, 200)
+        self.assertIsNone(bad_header.context["import_summary"])
+
+    def test_department_detail_includes_export_csv_link(self):
+        self.client.force_login(self.admin_user)
+        cache.set(f"dept_ai_insight_{self.dept_ops.id}", "Cached brief", timeout=60)
+        resp = self.client.get(reverse("department_detail", args=[self.dept_ops.id]))
+        self.assertEqual(resp.status_code, 200)
+        expected_href = f"{reverse('export_csv')}?dept_id={self.dept_ops.id}"
+        self.assertContains(resp, expected_href)
