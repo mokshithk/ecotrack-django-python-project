@@ -23,7 +23,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 
 from .models import UserProfile, Organization, Department, ActivityLog, CarbonGoal
 from .forms import UserRegistrationForm, OrganizationForm, ProfileUpdateForm
-from .utils import get_gemini_recommendations
+from .utils import get_gemini_recommendations, parse_activity_csv
 
 
 def _safe_json(value) -> str:
@@ -2003,3 +2003,27 @@ def account_settings(request):
         'profile_form': profile_form,
         'form': form,
     })
+
+
+# ─────────────────────────────────────────────────────────────────
+# 18. Bulk CSV Activity Import — Sample Template Download
+# ─────────────────────────────────────────────────────────────────
+@login_required
+def download_import_template(request):
+    dept = Department.objects.filter(managed_by=request.user).first()
+    if not dept:
+        messages.error(request, "Only department managers can download the import template.")
+        return redirect('dashboard')
+
+    sample_date = date.today().replace(day=1).isoformat()
+    response = HttpResponse(content_type='text/csv')
+    response['Content-Disposition'] = 'attachment; filename="EcoTrack_Import_Template.csv"'
+
+    writer = csv.writer(response)
+    writer.writerow(['date', 'category', 'quantity'])
+    writer.writerow([sample_date, 'Electricity', 120])
+    writer.writerow([sample_date, 'Water', 450])
+    writer.writerow([sample_date, 'Petrol', 25])
+    writer.writerow([sample_date, 'Diesel', 40])
+    writer.writerow([sample_date, 'Travel', 85])
+    return response
