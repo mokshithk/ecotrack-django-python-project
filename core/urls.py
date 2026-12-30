@@ -31,6 +31,8 @@ urlpatterns = [
     # Manager (Department Head) Module
     path('manager/dashboard/',    views.manager_dashboard, name='manager_dashboard'),
     path('manager/add-activity/', views.add_activity,      name='add_activity'),
+    path('manager/import/',          views.import_activities,        name='import_activities'),
+    path('manager/import/template/', views.download_import_template, name='download_import_template'),
     path('manager/analytics/',    views.manager_analytics, name='manager_analytics'),
     path('activity/<int:log_id>/edit/',   views.edit_activity,   name='edit_activity'),
     path('delete-activity/<int:log_id>/', views.delete_activity, name='delete_activity'),
