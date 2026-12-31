@@ -164,6 +164,18 @@
                   </select>
                 </form>
 
+                <button
+                  type="button"
+                  class="btn-studio btn-paper btn-sm"
+                  data-goal-id="{{ g.obj.id }}"
+                  data-goal-title="{{ g.obj.title }}"
+                  data-goal-target="{{ g.obj.target_kg }}"
+                  data-goal-start="{{ g.obj.start_date|date:'Y-m-d' }}"
+                  data-goal-end="{{ g.obj.end_date|date:'Y-m-d' }}"
+                  data-goal-desc="{{ g.obj.description|default:'' }}"
+                  onclick="openGoalEditModal(this)"
+                >Edit</button>
+
                 <button type="button" class="btn-studio btn-danger-soft btn-sm" onclick="openGoalDeleteModal('{{ g.obj.id }}', '{{ g.obj.title|escapejs }}')">Delete</button>
               </div>
             </div>
@@ -228,6 +240,54 @@
     </div>
   </div>
 
+  <!-- Edit Goal Modal -->
+  <div class="modal-backdrop" id="editGoalModal">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <span style="font-family:var(--font-display);font-weight:700;">Edit Carbon Goal</span>
+        <button type="button" class="icon-btn" onclick="closeGoalEditModal()" aria-label="Close">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+            <path d="M2 2l8 8M10 2L2 10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+
+      <form method="post" id="editGoalForm">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="edit" />
+        <input type="hidden" name="goal_id" id="edit_goal_id" value="" />
+        <div class="modal-body" style="display:flex;flex-direction:column;gap:1rem;">
+          <div class="field-group">
+            <label class="field-label" for="edit_title">Goal Title <em>*</em></label>
+            <input class="field-control" type="text" id="edit_title" name="title" required maxlength="200" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="edit_target_kg">Target Limit (kg CO₂) <em>*</em></label>
+            <input class="field-control" type="number" id="edit_target_kg" name="target_kg" step="0.01" min="0.01" required />
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.85rem;">
+            <div class="field-group">
+              <label class="field-label" for="edit_start_date">Start Date <em>*</em></label>
+              <input class="field-control" type="date" id="edit_start_date" name="start_date" required />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="edit_end_date">End Date <em>*</em></label>
+              <input class="field-control" type="date" id="edit_end_date" name="end_date" required />
+            </div>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="edit_description">Notes</label>
+            <textarea class="field-control" id="edit_description" name="description" placeholder="Optional methodology notes"></textarea>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn-studio btn-paper btn-sm" onclick="closeGoalEditModal()">Cancel</button>
+          <button type="submit" class="btn-studio btn-pine btn-sm">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Delete Goal Modal -->
   <div class="modal-backdrop" id="deleteGoalModal">
     <div class="modal-sheet">
@@ -267,6 +327,20 @@
   function closeGoalModal() {
     document.getElementById('createModal').classList.remove('open');
   }
+  function openGoalEditModal(btn) {
+    document.getElementById('edit_goal_id').value = btn.getAttribute('data-goal-id') || '';
+    document.getElementById('edit_title').value = btn.getAttribute('data-goal-title') || '';
+    document.getElementById('edit_target_kg').value = btn.getAttribute('data-goal-target') || '';
+    document.getElementById('edit_start_date').value = btn.getAttribute('data-goal-start') || '';
+    document.getElementById('edit_end_date').value = btn.getAttribute('data-goal-end') || '';
+    document.getElementById('edit_description').value = btn.getAttribute('data-goal-desc') || '';
+    document.getElementById('edit_end_date').setCustomValidity('');
+    document.getElementById('editGoalModal').classList.add('open');
+    document.getElementById('edit_title').focus();
+  }
+  function closeGoalEditModal() {
+    document.getElementById('editGoalModal').classList.remove('open');
+  }
   function openGoalDeleteModal(id, title) {
     document.getElementById('delGoalId').value = id;
     document.getElementById('delGoalTitle').textContent = title;
@@ -276,8 +350,9 @@
     document.getElementById('deleteGoalModal').classList.remove('open');
   }
   document.getElementById('createModal').addEventListener('click', function (e) { if (e.target === this) closeGoalModal(); });
+  document.getElementById('editGoalModal').addEventListener('click', function (e) { if (e.target === this) closeGoalEditModal(); });
   document.getElementById('deleteGoalModal').addEventListener('click', function (e) { if (e.target === this) closeGoalDeleteModal(); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeGoalModal(); closeGoalDeleteModal(); } });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeGoalModal(); closeGoalEditModal(); closeGoalDeleteModal(); } });
 
   document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('.goal-fill-bar').forEach(function (bar) {
@@ -292,14 +367,19 @@
         this.setCustomValidity(s && this.value && this.value <= s ? 'End date must be after start date.' : '');
       });
     }
+    var editStart = document.getElementById('edit_start_date');
+    var editEnd = document.getElementById('edit_end_date');
+    if (editStart && editEnd) {
+      function checkEditDates() {
+        editEnd.setCustomValidity(
+          editStart.value && editEnd.value && editEnd.value <= editStart.value
+            ? 'End date must be after start date.'
+            : ''
+        );
+      }
+      editStart.addEventListener('change', checkEditDates);
+      editEnd.addEventListener('change', checkEditDates);
+    }
   });
-
-  {% if messages %}
-    {% for message in messages %}
-      {% if message.tags == 'error' %}
-        window.addEventListener('load', openGoalModal);
-      {% endif %}
-    {% endfor %}
-  {% endif %}
 </script>
 {% endblock %}
