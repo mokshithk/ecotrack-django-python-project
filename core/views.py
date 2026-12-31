@@ -1650,66 +1650,95 @@ def goal_tracking(request):
         messages.error(request, "No organisation linked to your account.")
         return redirect('dashboard')
 
-    # ── Handle POST (create new goal) ────────────────────────────
+    # ── Handle POST (create / edit / delete / status) ────────────
     if request.method == 'POST':
         action = request.POST.get('action')
 
-        if action == 'create':
-            title      = request.POST.get('title', '').strip()
-            target_kg  = request.POST.get('target_kg', '').strip()
-            start_date = request.POST.get('start_date', '').strip()
-            end_date   = request.POST.get('end_date', '').strip()
-            description = request.POST.get('description', '').strip()
+        def _parse_goal_fields(post_data):
+            title       = post_data.get('title', '').strip()
+            target_raw  = post_data.get('target_kg', '').strip()
+            start_raw   = post_data.get('start_date', '').strip()
+            end_raw     = post_data.get('end_date', '').strip()
+            description = post_data.get('description', '').strip()
 
-            # Basic validation
             errors = []
             if not title:
                 errors.append("Goal title is required.")
-            if not target_kg:
+            target_val = None
+            if not target_raw:
                 errors.append("Target (kg CO₂) is required.")
             else:
                 try:
-                    target_kg = float(target_kg)
-                    if not math.isfinite(target_kg) or target_kg <= 0:
+                    target_val = float(target_raw)
+                    if not math.isfinite(target_val) or target_val <= 0:
                         errors.append("Target must be a positive finite number.")
                 except ValueError:
                     errors.append("Target must be a number.")
             start_dt = None
             end_dt = None
-            if not start_date:
+            if not start_raw:
                 errors.append("Start date is required.")
             else:
                 try:
-                    start_dt = date.fromisoformat(start_date)
+                    start_dt = date.fromisoformat(start_raw)
                 except ValueError:
                     errors.append("Start date must be a valid YYYY-MM-DD date.")
-            if not end_date:
+            if not end_raw:
                 errors.append("End date is required.")
             else:
                 try:
-                    end_dt = date.fromisoformat(end_date)
+                    end_dt = date.fromisoformat(end_raw)
                 except ValueError:
                     errors.append("End date must be a valid YYYY-MM-DD date.")
             if start_dt and end_dt and start_dt >= end_dt:
                 errors.append("End date must be after start date.")
+            return {
+                'title': title,
+                'target_kg': target_val,
+                'start_date': start_dt,
+                'end_date': end_dt,
+                'description': description,
+            }, errors
 
+        if action == 'create':
+            data, errors = _parse_goal_fields(request.POST)
             if errors:
                 for e in errors:
                     messages.error(request, e)
             else:
                 CarbonGoal.objects.create(
                     organization=org,
-                    title=title,
-                    description=description,
-                    target_kg=target_kg,
-                    start_date=start_dt,
-                    end_date=end_dt,
+                    title=data['title'],
+                    description=data['description'],
+                    target_kg=data['target_kg'],
+                    start_date=data['start_date'],
+                    end_date=data['end_date'],
                     status='ACTIVE',
                 )
-                # Log it
                 from .models import log_dashboard_event
-                log_dashboard_event(org, f"New carbon goal created: '{title}'")
-                messages.success(request, f"Goal '{title}' created successfully.")
+                log_dashboard_event(org, f"New carbon goal created: '{data['title']}'")
+                messages.success(request, f"Goal '{data['title']}' created successfully.")
+
+        elif action == 'edit':
+            goal_id = request.POST.get('goal_id', '').strip()
+            if not goal_id.isdigit():
+                messages.error(request, "Invalid goal ID.")
+            else:
+                goal = get_object_or_404(CarbonGoal, id=int(goal_id), organization=org)
+                data, errors = _parse_goal_fields(request.POST)
+                if errors:
+                    for e in errors:
+                        messages.error(request, e)
+                else:
+                    goal.title = data['title']
+                    goal.description = data['description']
+                    goal.target_kg = data['target_kg']
+                    goal.start_date = data['start_date']
+                    goal.end_date = data['end_date']
+                    goal.save()
+                    from .models import log_dashboard_event
+                    log_dashboard_event(org, f"Carbon goal updated: '{goal.title}'")
+                    messages.success(request, f"Goal '{goal.title}' updated successfully.")
 
         elif action == 'delete':
             goal_id = request.POST.get('goal_id', '').strip()
