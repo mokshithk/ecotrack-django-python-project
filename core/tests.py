@@ -658,3 +658,99 @@ class BulkCsvImportTests(EcoTrackWorkspaceTestsMixin, TestCase):
         self.assertEqual(resp.status_code, 200)
         expected_href = f"{reverse('export_csv')}?dept_id={self.dept_ops.id}"
         self.assertContains(resp, expected_href)
+
+
+class GoalEditingAndAdminTests(EcoTrackWorkspaceTestsMixin, TestCase):
+    def setUp(self):
+        super().setUp()
+        self.goal_a = CarbonGoal.objects.create(
+            organization=self.org_a,
+            title="Q3 Cap",
+            description="Initial notes",
+            target_kg=500.0,
+            start_date=date(2026, 7, 1),
+            end_date=date(2026, 9, 30),
+            status="ACTIVE",
+        )
+        self.goal_b = CarbonGoal.objects.create(
+            organization=self.org_b,
+            title="Other Org Cap",
+            target_kg=250.0,
+            start_date=date(2026, 7, 1),
+            end_date=date(2026, 9, 30),
+            status="ACTIVE",
+        )
+
+    def test_admin_can_edit_goal_and_log_event(self):
+        self.client.force_login(self.admin_user)
+        page = self.client.get(reverse("goal_tracking"))
+        self.assertContains(page, "openGoalEditModal(this)")
+
+        resp = self.client.post(
+            reverse("goal_tracking"),
+            {
+                "action": "edit",
+                "goal_id": self.goal_a.id,
+                "title": "Q3 Revised Cap",
+                "target_kg": "750.5",
+                "start_date": "2026-07-01",
+                "end_date": "2026-10-31",
+                "description": "Updated scope",
+            },
+        )
+        self.assertRedirects(resp, reverse("goal_tracking"))
+        self.goal_a.refresh_from_db()
+        self.assertEqual(self.goal_a.title, "Q3 Revised Cap")
+        self.assertAlmostEqual(self.goal_a.target_kg, 750.5)
+        self.assertEqual(self.goal_a.end_date, date(2026, 10, 31))
+        self.assertEqual(self.goal_a.description, "Updated scope")
+        self.assertTrue(
+            DashboardActivity.objects.filter(
+                organization=self.org_a,
+                description__icontains="Q3 Revised Cap",
+            ).exists()
+        )
+
+    def test_edit_goal_rejects_bad_values_and_other_org(self):
+        self.client.force_login(self.admin_user)
+        bad_resp = self.client.post(
+            reverse("goal_tracking"),
+            {
+                "action": "edit",
+                "goal_id": self.goal_a.id,
+                "title": "Broken",
+                "target_kg": "nan",
+                "start_date": "2026-10-01",
+                "end_date": "2026-09-01",
+            },
+        )
+        self.assertRedirects(bad_resp, reverse("goal_tracking"))
+        self.goal_a.refresh_from_db()
+        self.assertEqual(self.goal_a.title, "Q3 Cap")
+
+        cross_org = self.client.post(
+            reverse("goal_tracking"),
+            {
+                "action": "edit",
+                "goal_id": self.goal_b.id,
+                "title": "Hijacked",
+                "target_kg": "999",
+                "start_date": "2026-07-01",
+                "end_date": "2026-12-31",
+            },
+        )
+        self.assertEqual(cross_org.status_code, 404)
+        self.goal_b.refresh_from_db()
+        self.assertEqual(self.goal_b.title, "Other Org Cap")
+
+        bad_id = self.client.post(
+            reverse("goal_tracking"),
+            {"action": "edit", "goal_id": "abc"},
+        )
+        self.assertRedirects(bad_id, reverse("goal_tracking"))
+
+    def test_models_registered_in_django_admin(self):
+        from django.contrib import admin
+
+        for model in (Organization, UserProfile, Department, ActivityLog, CarbonGoal, DashboardActivity):
+            self.assertIn(model, admin.site._registry)
